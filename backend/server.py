@@ -112,6 +112,32 @@ class NowPlaying(BaseModel):
 async def root():
     return {"message": "Welcome to CaribZone Radio API"}
 
+# Audio stream proxy endpoint to handle mixed content
+STREAM_URL = "http://64.150.176.42:8006/Live"
+
+@api_router.get("/stream/audio")
+async def stream_audio():
+    """Proxy the audio stream to avoid mixed content issues"""
+    async def audio_generator():
+        async with httpx.AsyncClient(timeout=None) as client:
+            async with client.stream("GET", STREAM_URL, headers={
+                "User-Agent": "CaribZone/1.0",
+                "Icy-MetaData": "1"
+            }) as response:
+                async for chunk in response.aiter_bytes(chunk_size=4096):
+                    yield chunk
+    
+    return StreamingResponse(
+        audio_generator(),
+        media_type="audio/mpeg",
+        headers={
+            "Cache-Control": "no-cache, no-store",
+            "Pragma": "no-cache",
+            "Accept-Ranges": "bytes",
+            "Connection": "keep-alive"
+        }
+    )
+
 # Stream info endpoint
 @api_router.get("/stream/now-playing", response_model=NowPlaying)
 async def get_now_playing():
