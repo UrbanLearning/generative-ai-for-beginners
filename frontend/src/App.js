@@ -14,7 +14,7 @@ import { Toaster, toast } from "sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
-const STREAM_URL = "http://64.150.176.42:8006/Live";
+const STREAM_URL = `${BACKEND_URL}/api/stream/audio`;
 
 // Audio Context for player
 const AudioPlayerContext = ({ children }) => {
