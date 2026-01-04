@@ -146,7 +146,7 @@ const Navigation = () => {
 };
 
 // Fixed Audio Player Component
-const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying }) => {
+const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading }) => {
   const shareUrl = encodeURIComponent(window.location.href);
   const shareText = encodeURIComponent(`🎵 Listening to ${nowPlaying.show_name} on CaribZone Radio! Tune in now!`);
 
@@ -172,6 +172,7 @@ const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggle
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 {isPlaying && <span className="label-uppercase text-red-400 live-indicator">LIVE</span>}
+                {isLoading && <span className="label-uppercase text-carib-sea">CONNECTING...</span>}
                 <AudioVisualizer isPlaying={isPlaying} />
               </div>
               <h4 className="font-syne font-bold text-white truncate">{nowPlaying.show_name}</h4>
@@ -183,11 +184,18 @@ const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggle
           <div className="flex items-center gap-4">
             <Button
               onClick={togglePlay}
-              className="w-14 h-14 rounded-full bg-carib-sea hover:bg-cyan-400 text-black shadow-[0_0_20px_rgba(6,182,212,0.5)] hover:shadow-[0_0_30px_rgba(6,182,212,0.7)] transition-shadow"
+              disabled={isLoading}
+              className="w-14 h-14 rounded-full bg-carib-sea hover:bg-cyan-400 text-black shadow-[0_0_20px_rgba(6,182,212,0.5)] hover:shadow-[0_0_30px_rgba(6,182,212,0.7)] transition-shadow disabled:opacity-50"
               data-testid="play-pause-btn"
               aria-label={isPlaying ? "Pause" : "Play"}
             >
-              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-1" />}
+              {isLoading ? (
+                <div className="w-6 h-6 border-2 border-black border-t-transparent rounded-full animate-spin" />
+              ) : isPlaying ? (
+                <Pause className="w-6 h-6" />
+              ) : (
+                <Play className="w-6 h-6 ml-1" />
+              )}
             </Button>
           </div>
 
