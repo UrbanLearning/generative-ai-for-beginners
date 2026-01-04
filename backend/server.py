@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +20,294 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
+# Create the main app
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# WebSocket connection manager for chat
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: str):
+        for connection in self.active_connections:
+            try:
+                await connection.send_text(message)
+            except:
+                pass
+
+manager = ConnectionManager()
+
+# Models
+class DJ(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    name: str
+    bio: str
+    image_url: str
+    social_links: dict = {}
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class DJCreate(BaseModel):
+    name: str
+    bio: str
+    image_url: str
+    social_links: dict = {}
 
-# Add your routes to the router instead of directly to app
+class Show(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    description: str
+    dj_id: str
+    dj_name: str
+    day_of_week: int  # 0=Monday, 6=Sunday
+    start_time: str  # "HH:MM" format
+    end_time: str    # "HH:MM" format
+    image_url: Optional[str] = None
+    is_live: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ShowCreate(BaseModel):
+    title: str
+    description: str
+    dj_id: str
+    dj_name: str
+    day_of_week: int
+    start_time: str
+    end_time: str
+    image_url: Optional[str] = None
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    username: str
+    message: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ChatMessageCreate(BaseModel):
+    username: str
+    message: str
+
+class NowPlaying(BaseModel):
+    title: str = "CaribZone Live Radio"
+    artist: str = "Various Artists"
+    show_name: str = "Live Broadcast"
+    dj_name: str = "CaribZone DJ"
+    listeners: int = 0
+    stream_url: str = "http://64.150.176.42:8006/Live"
+
+# Root endpoint
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Welcome to CaribZone Radio API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+# Stream info endpoint
+@api_router.get("/stream/now-playing", response_model=NowPlaying)
+async def get_now_playing():
+    # Get current show based on time
+    now = datetime.now(timezone.utc)
+    current_day = now.weekday()
+    current_time = now.strftime("%H:%M")
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    show = await db.shows.find_one({
+        "day_of_week": current_day,
+        "start_time": {"$lte": current_time},
+        "end_time": {"$gte": current_time}
+    }, {"_id": 0})
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    if show:
+        return NowPlaying(
+            title="CaribZone Live Radio",
+            artist="Various Artists",
+            show_name=show.get("title", "Live Broadcast"),
+            dj_name=show.get("dj_name", "CaribZone DJ"),
+            listeners=len(manager.active_connections),
+            stream_url="http://64.150.176.42:8006/Live"
+        )
+    
+    return NowPlaying(listeners=len(manager.active_connections))
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+# DJ endpoints
+@api_router.get("/djs", response_model=List[DJ])
+async def get_djs():
+    djs = await db.djs.find({}, {"_id": 0}).to_list(100)
+    for dj in djs:
+        if isinstance(dj.get('created_at'), str):
+            dj['created_at'] = datetime.fromisoformat(dj['created_at'])
+    return djs
 
-# Include the router in the main app
+@api_router.get("/djs/{dj_id}", response_model=DJ)
+async def get_dj(dj_id: str):
+    dj = await db.djs.find_one({"id": dj_id}, {"_id": 0})
+    if not dj:
+        raise HTTPException(status_code=404, detail="DJ not found")
+    if isinstance(dj.get('created_at'), str):
+        dj['created_at'] = datetime.fromisoformat(dj['created_at'])
+    return dj
+
+@api_router.post("/djs", response_model=DJ)
+async def create_dj(dj_input: DJCreate):
+    dj = DJ(**dj_input.model_dump())
+    doc = dj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.djs.insert_one(doc)
+    return dj
+
+@api_router.delete("/djs/{dj_id}")
+async def delete_dj(dj_id: str):
+    result = await db.djs.delete_one({"id": dj_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="DJ not found")
+    return {"message": "DJ deleted"}
+
+# Show endpoints
+@api_router.get("/shows", response_model=List[Show])
+async def get_shows():
+    shows = await db.shows.find({}, {"_id": 0}).to_list(100)
+    for show in shows:
+        if isinstance(show.get('created_at'), str):
+            show['created_at'] = datetime.fromisoformat(show['created_at'])
+    return shows
+
+@api_router.get("/shows/today", response_model=List[Show])
+async def get_today_shows():
+    today = datetime.now(timezone.utc).weekday()
+    shows = await db.shows.find({"day_of_week": today}, {"_id": 0}).to_list(100)
+    for show in shows:
+        if isinstance(show.get('created_at'), str):
+            show['created_at'] = datetime.fromisoformat(show['created_at'])
+    return sorted(shows, key=lambda x: x.get('start_time', '00:00'))
+
+@api_router.post("/shows", response_model=Show)
+async def create_show(show_input: ShowCreate):
+    show = Show(**show_input.model_dump())
+    doc = show.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.shows.insert_one(doc)
+    return show
+
+@api_router.delete("/shows/{show_id}")
+async def delete_show(show_id: str):
+    result = await db.shows.delete_one({"id": show_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Show not found")
+    return {"message": "Show deleted"}
+
+# Chat endpoints
+@api_router.get("/chat/messages", response_model=List[ChatMessage])
+async def get_chat_messages(limit: int = 50):
+    messages = await db.chat_messages.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    for msg in messages:
+        if isinstance(msg.get('created_at'), str):
+            msg['created_at'] = datetime.fromisoformat(msg['created_at'])
+    return list(reversed(messages))
+
+@api_router.post("/chat/messages", response_model=ChatMessage)
+async def create_chat_message(message_input: ChatMessageCreate):
+    message = ChatMessage(**message_input.model_dump())
+    doc = message.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.chat_messages.insert_one(doc)
+    # Broadcast to all connected clients
+    await manager.broadcast(json.dumps({
+        "type": "new_message",
+        "data": {
+            "id": message.id,
+            "username": message.username,
+            "message": message.message,
+            "created_at": message.created_at.isoformat()
+        }
+    }))
+    return message
+
+# WebSocket for real-time chat
+@app.websocket("/ws/chat")
+async def websocket_chat(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            # Handle incoming messages if needed
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+
+# Seed data endpoint for initial setup
+@api_router.post("/seed")
+async def seed_data():
+    # Check if data already exists
+    dj_count = await db.djs.count_documents({})
+    if dj_count > 0:
+        return {"message": "Data already seeded"}
+    
+    # Seed DJs
+    djs_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "name": "DJ Tropic",
+            "bio": "Bringing the heat from the Caribbean islands with soca, reggae, and dancehall vibes. 10+ years spinning the best tropical sounds.",
+            "image_url": "https://images.unsplash.com/photo-1648522168784-067e98df88c0?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxyYWRpbyUyMGRqJTIwc3R1ZGlvJTIwbWljcm9waG9uZSUyMGhlYWRwaG9uZXMlMjBwb3J0cmFpdHxlbnwwfHx8fDE3Njc1NTc1MzB8MA&ixlib=rb-4.1.0&q=85",
+            "social_links": {"instagram": "@djtropic", "twitter": "@djtropic"},
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "name": "MC Vibes",
+            "bio": "Your afternoon host bringing positive energy and the latest Caribbean hits. Keeping the community connected through music.",
+            "image_url": "https://images.unsplash.com/photo-1584985429577-659bd12ed736?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHw0fHxyYWRpbyUyMGRqJTIwc3R1ZGlvJTIwbWljcm9waG9uZSUyMGhlYWRwaG9uZXMlMjBwb3J0cmFpdHxlbnwwfHx8fDE3Njc1NTc1MzB8MA&ixlib=rb-4.1.0&q=85",
+            "social_links": {"instagram": "@mcvibes", "facebook": "mcvibesofficial"},
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "name": "Empress Sound",
+            "bio": "Queen of roots reggae and conscious music. Spreading love and unity through every selection.",
+            "image_url": "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400",
+            "social_links": {"instagram": "@empresssound"},
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+    
+    for dj in djs_data:
+        await db.djs.insert_one(dj)
+    
+    dj_ids = [dj["id"] for dj in djs_data]
+    dj_names = [dj["name"] for dj in djs_data]
+    
+    # Seed Shows
+    shows_data = [
+        {"title": "Morning Vibes", "description": "Wake up with the best Caribbean sounds", "dj_id": dj_ids[0], "dj_name": dj_names[0], "day_of_week": 0, "start_time": "06:00", "end_time": "10:00"},
+        {"title": "Afternoon Heat", "description": "Hot tropical beats for your afternoon", "dj_id": dj_ids[1], "dj_name": dj_names[1], "day_of_week": 0, "start_time": "14:00", "end_time": "18:00"},
+        {"title": "Roots Session", "description": "Deep reggae and conscious vibes", "dj_id": dj_ids[2], "dj_name": dj_names[2], "day_of_week": 0, "start_time": "20:00", "end_time": "00:00"},
+        {"title": "Soca Madness", "description": "Non-stop soca and carnival energy", "dj_id": dj_ids[0], "dj_name": dj_names[0], "day_of_week": 1, "start_time": "06:00", "end_time": "10:00"},
+        {"title": "Dancehall Explosion", "description": "Latest dancehall hits and classics", "dj_id": dj_ids[1], "dj_name": dj_names[1], "day_of_week": 1, "start_time": "14:00", "end_time": "18:00"},
+        {"title": "Lovers Rock", "description": "Smooth reggae love songs", "dj_id": dj_ids[2], "dj_name": dj_names[2], "day_of_week": 1, "start_time": "20:00", "end_time": "00:00"},
+        {"title": "Caribbean Mix", "description": "Mix of all Caribbean genres", "dj_id": dj_ids[0], "dj_name": dj_names[0], "day_of_week": 2, "start_time": "06:00", "end_time": "10:00"},
+        {"title": "Throwback Thursday", "description": "Classic Caribbean hits from the past", "dj_id": dj_ids[1], "dj_name": dj_names[1], "day_of_week": 3, "start_time": "14:00", "end_time": "18:00"},
+        {"title": "Friday Fete", "description": "Weekend party starter", "dj_id": dj_ids[0], "dj_name": dj_names[0], "day_of_week": 4, "start_time": "18:00", "end_time": "00:00"},
+        {"title": "Weekend Bashment", "description": "All day party vibes", "dj_id": dj_ids[1], "dj_name": dj_names[1], "day_of_week": 5, "start_time": "12:00", "end_time": "20:00"},
+        {"title": "Sunday Chill", "description": "Relaxing Sunday selections", "dj_id": dj_ids[2], "dj_name": dj_names[2], "day_of_week": 6, "start_time": "10:00", "end_time": "18:00"},
+    ]
+    
+    for show in shows_data:
+        show["id"] = str(uuid.uuid4())
+        show["is_live"] = False
+        show["image_url"] = None
+        show["created_at"] = datetime.now(timezone.utc).isoformat()
+        await db.shows.insert_one(show)
+    
+    return {"message": "Data seeded successfully", "djs": len(djs_data), "shows": len(shows_data)}
+
+# Include the router
 app.include_router(api_router)
 
 app.add_middleware(

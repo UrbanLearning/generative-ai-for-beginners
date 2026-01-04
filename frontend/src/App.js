@@ -1,52 +1,674 @@
-import { useEffect } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink, useLocation } from "react-router-dom";
 import axios from "axios";
+import { Play, Pause, Volume2, VolumeX, Radio, Calendar, Users, MessageSquare, Share2, Send, Twitter, Facebook, Link2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Slider } from "@/components/ui/slider";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Toaster, toast } from "sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+const STREAM_URL = "http://64.150.176.42:8006/Live";
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Audio Context for player
+const AudioPlayerContext = ({ children }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [volume, setVolume] = useState(0.8);
+  const [isMuted, setIsMuted] = useState(false);
+  const [nowPlaying, setNowPlaying] = useState({
+    title: "CaribZone Live Radio",
+    artist: "Various Artists",
+    show_name: "Live Broadcast",
+    dj_name: "CaribZone DJ",
+    listeners: 0
+  });
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    audioRef.current = new Audio(STREAM_URL);
+    audioRef.current.volume = volume;
+    
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = isMuted ? 0 : volume;
+    }
+  }, [volume, isMuted]);
+
+  const fetchNowPlaying = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
+      const res = await axios.get(`${API}/stream/now-playing`);
+      setNowPlaying(res.data);
     } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      console.error("Error fetching now playing:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNowPlaying();
+    const interval = setInterval(fetchNowPlaying, 30000);
+    return () => clearInterval(interval);
+  }, [fetchNowPlaying]);
+
+  const togglePlay = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play().catch(e => {
+          console.error("Playback failed:", e);
+          toast.error("Playback failed. Please try again.");
+        });
+      }
+      setIsPlaying(!isPlaying);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const toggleMute = () => {
+    setIsMuted(!isMuted);
+  };
 
+  return children({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying });
+};
+
+// Visualizer Component
+const AudioVisualizer = ({ isPlaying }) => {
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="visualizer" data-testid="audio-visualizer">
+      {[...Array(5)].map((_, i) => (
+        <div
+          key={i}
+          className={`visualizer-bar ${isPlaying ? 'audio-bar' : ''}`}
+          style={{ height: isPlaying ? undefined : '8px' }}
+        />
+      ))}
     </div>
   );
 };
 
+// Navigation Component
+const Navigation = () => {
+  const location = useLocation();
+  
+  return (
+    <nav className="sticky top-0 z-40 bg-carib-night/80 backdrop-blur-xl border-b border-white/5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center gap-2">
+            <Radio className="w-8 h-8 text-carib-sea" />
+            <span className="font-syne font-bold text-xl text-white">CaribZone</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <NavLink to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`} data-testid="nav-home">
+              <Radio className="w-4 h-4 inline mr-1" /> Live
+            </NavLink>
+            <NavLink to="/schedule" className={`nav-link ${location.pathname === '/schedule' ? 'active' : ''}`} data-testid="nav-schedule">
+              <Calendar className="w-4 h-4 inline mr-1" /> Schedule
+            </NavLink>
+            <NavLink to="/djs" className={`nav-link ${location.pathname === '/djs' ? 'active' : ''}`} data-testid="nav-djs">
+              <Users className="w-4 h-4 inline mr-1" /> DJs
+            </NavLink>
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+};
+
+// Fixed Audio Player Component
+const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying }) => {
+  const shareUrl = encodeURIComponent(window.location.href);
+  const shareText = encodeURIComponent(`🎵 Listening to ${nowPlaying.show_name} on CaribZone Radio! Tune in now!`);
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    toast.success("Link copied to clipboard!");
+  };
+
+  return (
+    <div className="player-container" data-testid="audio-player">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className="flex items-center justify-between gap-4">
+          {/* Now Playing Info */}
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="relative">
+              <div className={`w-14 h-14 rounded-xl bg-gradient-to-br from-carib-sea to-carib-sunset flex items-center justify-center ${isPlaying ? 'animate-pulse-glow' : ''}`}>
+                <Radio className="w-6 h-6 text-white" />
+              </div>
+              {isPlaying && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full live-indicator" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                {isPlaying && <span className="label-uppercase text-red-400 live-indicator">LIVE</span>}
+                <AudioVisualizer isPlaying={isPlaying} />
+              </div>
+              <h4 className="font-syne font-bold text-white truncate">{nowPlaying.show_name}</h4>
+              <p className="text-sm text-slate-400 truncate">with {nowPlaying.dj_name}</p>
+            </div>
+          </div>
+
+          {/* Play Controls */}
+          <div className="flex items-center gap-4">
+            <Button
+              onClick={togglePlay}
+              className="w-14 h-14 rounded-full bg-carib-sea hover:bg-cyan-400 text-black shadow-[0_0_20px_rgba(6,182,212,0.5)] hover:shadow-[0_0_30px_rgba(6,182,212,0.7)] transition-shadow"
+              data-testid="play-pause-btn"
+              aria-label={isPlaying ? "Pause" : "Play"}
+            >
+              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-1" />}
+            </Button>
+          </div>
+
+          {/* Volume & Share */}
+          <div className="hidden md:flex items-center gap-4 flex-1 justify-end">
+            <div className="flex items-center gap-2 w-32">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleMute}
+                className="text-slate-400 hover:text-white"
+                data-testid="mute-btn"
+                aria-label={isMuted ? "Unmute" : "Mute"}
+              >
+                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              </Button>
+              <Slider
+                value={[isMuted ? 0 : volume * 100]}
+                max={100}
+                step={1}
+                onValueChange={(val) => setVolume(val[0] / 100)}
+                className="w-20"
+                data-testid="volume-slider"
+              />
+            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-slate-400 hover:text-white" data-testid="share-btn" aria-label="Share">
+                  <Share2 className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="bg-slate-900 border-white/10">
+                <DropdownMenuItem asChild>
+                  <a href={`https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 cursor-pointer">
+                    <Twitter className="w-4 h-4" /> Twitter
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 cursor-pointer">
+                    <Facebook className="w-4 h-4" /> Facebook
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={copyLink} className="flex items-center gap-2 cursor-pointer">
+                  <Link2 className="w-4 h-4" /> Copy Link
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <span className="text-sm text-slate-500">{nowPlaying.listeners} listening</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Chat Component
+const ChatSection = () => {
+  const [messages, setMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState("");
+  const [username, setUsername] = useState(() => localStorage.getItem("carib_username") || "");
+  const [showNameInput, setShowNameInput] = useState(!localStorage.getItem("carib_username"));
+  const scrollRef = useRef(null);
+  const wsRef = useRef(null);
+
+  const fetchMessages = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/chat/messages?limit=50`);
+      setMessages(res.data);
+    } catch (e) {
+      console.error("Error fetching messages:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMessages();
+    
+    // WebSocket connection
+    const wsUrl = BACKEND_URL.replace(/^http/, 'ws') + '/ws/chat';
+    wsRef.current = new WebSocket(wsUrl);
+    
+    wsRef.current.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === 'new_message') {
+        setMessages(prev => [...prev, {
+          ...data.data,
+          created_at: data.data.created_at
+        }]);
+      }
+    };
+
+    wsRef.current.onerror = () => {
+      console.log("WebSocket error, falling back to polling");
+    };
+
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, [fetchMessages]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const setUsernamePermanent = () => {
+    if (username.trim()) {
+      localStorage.setItem("carib_username", username.trim());
+      setShowNameInput(false);
+    }
+  };
+
+  const sendMessage = async (e) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !username.trim()) return;
+
+    try {
+      await axios.post(`${API}/chat/messages`, {
+        username: username.trim(),
+        message: newMessage.trim()
+      });
+      setNewMessage("");
+    } catch (e) {
+      console.error("Error sending message:", e);
+      toast.error("Failed to send message");
+    }
+  };
+
+  const formatTime = (dateStr) => {
+    const date = new Date(dateStr);
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  if (showNameInput) {
+    return (
+      <div className="glass-card p-6 space-y-4" data-testid="chat-username-input">
+        <h3 className="font-syne font-bold text-lg text-white">Join the Chat</h3>
+        <p className="text-slate-400 text-sm">Enter your display name to start chatting with other listeners</p>
+        <Input
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder="Your name..."
+          className="bg-slate-950/50 border-white/10"
+          onKeyDown={(e) => e.key === 'Enter' && setUsernamePermanent()}
+          data-testid="username-input"
+        />
+        <Button onClick={setUsernamePermanent} className="btn-primary w-full" data-testid="join-chat-btn">
+          Join Chat
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="glass-card flex flex-col h-[500px]" data-testid="chat-section">
+      <div className="p-4 border-b border-white/5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-carib-sea" />
+            <h3 className="font-syne font-bold text-white">Live Chat</h3>
+          </div>
+          <span className="text-xs text-slate-500">{messages.length} messages</span>
+        </div>
+      </div>
+
+      <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+        <div className="chat-messages">
+          {messages.map((msg) => (
+            <div key={msg.id} className="chat-message" data-testid="chat-message">
+              <div className="flex items-center justify-between">
+                <span className="username">{msg.username}</span>
+                <span className="time">{formatTime(msg.created_at)}</span>
+              </div>
+              <p className="message">{msg.message}</p>
+            </div>
+          ))}
+          {messages.length === 0 && (
+            <p className="text-center text-slate-500 py-8">No messages yet. Be the first to say hi!</p>
+          )}
+        </div>
+      </ScrollArea>
+
+      <form onSubmit={sendMessage} className="p-4 border-t border-white/5">
+        <div className="flex gap-2">
+          <Input
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            placeholder="Type a message..."
+            className="bg-slate-950/50 border-white/10 flex-1"
+            data-testid="chat-input"
+          />
+          <Button type="submit" size="icon" className="bg-carib-sea hover:bg-cyan-400 text-black" data-testid="send-message-btn" aria-label="Send message">
+            <Send className="w-4 h-4" />
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+// Home Page
+const HomePage = () => {
+  return (
+    <div className="main-content animate-fade-in" data-testid="home-page">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Hero Section */}
+        <div className="text-center mb-12">
+          <span className="label-uppercase text-carib-sea mb-2 block">Caribbean Vibes 24/7</span>
+          <h1 className="font-syne text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-4">
+            Welcome to <span className="text-gradient">CaribZone</span>
+          </h1>
+          <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+            Your home for the hottest Caribbean sounds. Reggae, Soca, Dancehall, and more - streaming live around the clock.
+          </p>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Hero Image */}
+            <div className="relative rounded-2xl overflow-hidden aspect-video">
+              <img
+                src="https://images.unsplash.com/photo-1759807859616-54237daa894e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxjYXJpYmJlYW4lMjBjYXJuaXZhbCUyMHZpYnJhbnQlMjBzdHJlZXQlMjBwYXJ0eXxlbnwwfHx8fDE3Njc1NTc1Mjh8MA&ixlib=rb-4.1.0&q=85"
+                alt="Caribbean vibes"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-carib-night via-transparent to-transparent" />
+              <div className="absolute bottom-6 left-6 right-6">
+                <span className="label-uppercase text-red-400 flex items-center gap-2 mb-2">
+                  <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
+                  LIVE NOW
+                </span>
+                <h2 className="font-syne text-2xl font-bold text-white">Caribbean Vibes Radio</h2>
+                <p className="text-slate-300">Non-stop tropical sounds from the islands</p>
+              </div>
+            </div>
+
+            {/* Quick Stats */}
+            <div className="grid grid-cols-3 gap-4">
+              <div className="glass-card p-4 text-center">
+                <div className="text-3xl font-syne font-bold text-carib-sea">24/7</div>
+                <div className="text-sm text-slate-400">Live Streaming</div>
+              </div>
+              <div className="glass-card p-4 text-center">
+                <div className="text-3xl font-syne font-bold text-carib-sunset">10+</div>
+                <div className="text-sm text-slate-400">Weekly Shows</div>
+              </div>
+              <div className="glass-card p-4 text-center">
+                <div className="text-3xl font-syne font-bold text-carib-sun">3</div>
+                <div className="text-sm text-slate-400">Expert DJs</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Chat Sidebar */}
+          <div className="lg:col-span-1">
+            <ChatSection />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Schedule Page
+const SchedulePage = () => {
+  const [shows, setShows] = useState([]);
+  const [selectedDay, setSelectedDay] = useState(new Date().getDay() === 0 ? 6 : new Date().getDay() - 1);
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  useEffect(() => {
+    const fetchShows = async () => {
+      try {
+        const res = await axios.get(`${API}/shows`);
+        setShows(res.data);
+      } catch (e) {
+        console.error("Error fetching shows:", e);
+      }
+    };
+    fetchShows();
+  }, []);
+
+  const filteredShows = shows.filter(show => show.day_of_week === selectedDay)
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+
+  const isCurrentlyLive = (show) => {
+    const now = new Date();
+    const currentDay = now.getDay() === 0 ? 6 : now.getDay() - 1;
+    const currentTime = now.toTimeString().slice(0, 5);
+    return show.day_of_week === currentDay && 
+           show.start_time <= currentTime && 
+           show.end_time >= currentTime;
+  };
+
+  return (
+    <div className="main-content animate-fade-in" data-testid="schedule-page">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <span className="label-uppercase text-carib-sea mb-2 block">Programming Guide</span>
+          <h1 className="font-syne text-4xl font-bold text-white">Show Schedule</h1>
+          <p className="text-slate-400 mt-2">Tune in to your favorite shows throughout the week</p>
+        </div>
+
+        <Tabs value={String(selectedDay)} onValueChange={(v) => setSelectedDay(Number(v))} className="w-full">
+          <TabsList className="bg-slate-900/50 border border-white/5 p-1 rounded-xl mb-8 flex flex-wrap justify-start gap-1">
+            {days.map((day, index) => (
+              <TabsTrigger
+                key={index}
+                value={String(index)}
+                className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-4 py-2 text-sm"
+                data-testid={`day-tab-${index}`}
+              >
+                {day.slice(0, 3)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {days.map((day, dayIndex) => (
+            <TabsContent key={dayIndex} value={String(dayIndex)} className="space-y-4">
+              <h2 className="font-syne text-2xl font-bold text-white mb-4">{day}</h2>
+              {filteredShows.length > 0 ? (
+                <div className="grid gap-4">
+                  {filteredShows.map((show) => (
+                    <div
+                      key={show.id}
+                      className={`schedule-card ${isCurrentlyLive(show) ? 'is-live' : ''}`}
+                      data-testid="schedule-card"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            {isCurrentlyLive(show) && (
+                              <span className="label-uppercase text-red-400 flex items-center gap-1">
+                                <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
+                                LIVE
+                              </span>
+                            )}
+                            <span className="text-carib-sea font-mono text-sm">
+                              {show.start_time} - {show.end_time}
+                            </span>
+                          </div>
+                          <h3 className="font-syne text-xl font-bold text-white">{show.title}</h3>
+                          <p className="text-slate-400 text-sm mt-1">{show.description}</p>
+                          <p className="text-carib-sunset text-sm mt-2">with {show.dj_name}</p>
+                        </div>
+                        <Calendar className="w-6 h-6 text-slate-600" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="glass-card p-8 text-center">
+                  <Calendar className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+                  <p className="text-slate-400">No shows scheduled for {day}</p>
+                </div>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+// DJs Page
+const DJsPage = () => {
+  const [djs, setDjs] = useState([]);
+
+  useEffect(() => {
+    const fetchDJs = async () => {
+      try {
+        const res = await axios.get(`${API}/djs`);
+        setDjs(res.data);
+      } catch (e) {
+        console.error("Error fetching DJs:", e);
+      }
+    };
+    fetchDJs();
+  }, []);
+
+  return (
+    <div className="main-content animate-fade-in" data-testid="djs-page">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <span className="label-uppercase text-carib-sunset mb-2 block">Meet The Team</span>
+          <h1 className="font-syne text-4xl font-bold text-white">Our DJs</h1>
+          <p className="text-slate-400 mt-2">The voices and selectors behind the music</p>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {djs.map((dj) => (
+            <div key={dj.id} className="dj-card" data-testid="dj-card">
+              <div className="image-container aspect-square">
+                <img
+                  src={dj.image_url}
+                  alt={dj.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-6 relative -mt-16 z-10">
+                <h3 className="font-syne text-2xl font-bold text-white mb-2">{dj.name}</h3>
+                <p className="text-slate-400 text-sm mb-4">{dj.bio}</p>
+                
+                {dj.social_links && Object.keys(dj.social_links).length > 0 && (
+                  <div className="flex gap-2">
+                    {dj.social_links.instagram && (
+                      <a
+                        href={`https://instagram.com/${dj.social_links.instagram.replace('@', '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="share-btn"
+                        aria-label="Instagram"
+                      >
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                        </svg>
+                      </a>
+                    )}
+                    {dj.social_links.twitter && (
+                      <a
+                        href={`https://twitter.com/${dj.social_links.twitter.replace('@', '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="share-btn"
+                        aria-label="Twitter"
+                      >
+                        <Twitter className="w-4 h-4" />
+                      </a>
+                    )}
+                    {dj.social_links.facebook && (
+                      <a
+                        href={`https://facebook.com/${dj.social_links.facebook}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="share-btn"
+                        aria-label="Facebook"
+                      >
+                        <Facebook className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {djs.length === 0 && (
+            <div className="col-span-full glass-card p-8 text-center">
+              <Users className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+              <p className="text-slate-400">Loading DJs...</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main App
 function App() {
+  useEffect(() => {
+    // Seed data on first load
+    const seedData = async () => {
+      try {
+        await axios.post(`${API}/seed`);
+      } catch (e) {
+        console.log("Seed already done or failed:", e);
+      }
+    };
+    seedData();
+  }, []);
+
   return (
     <div className="App">
+      <div className="app-background" />
+      <div className="noise-overlay fixed inset-0 z-0" />
+      
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AudioPlayerContext>
+          {(playerProps) => (
+            <>
+              <Navigation />
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/schedule" element={<SchedulePage />} />
+                <Route path="/djs" element={<DJsPage />} />
+              </Routes>
+              <AudioPlayer {...playerProps} />
+            </>
+          )}
+        </AudioPlayerContext>
       </BrowserRouter>
+      
+      <Toaster position="top-right" richColors />
     </div>
   );
 }
