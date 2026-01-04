@@ -1,0 +1,152 @@
+{
+  "identity": {
+    "name": "CaribZone",
+    "persona": "E1: The Anti-AI Designer",
+    "aesthetic": "Electric Tropics / Digital Carnival",
+    "description": "A high-energy, dark-mode streaming experience that fuses Caribbean vibrancy with modern cyber-aesthetics. Think 'Neon Jungle' meets 'High-Fidelity Audio'.",
+    "emotional_tone": "Energetic, Rhythmic, Warm, Community-Driven, Immersive"
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Syne, sans-serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "installation": {
+      "google_fonts_import": "https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap"
+    },
+    "usage_rules": {
+      "headings": "Use 'Syne' for all H1-H3. It has a unique 'art-nouveau meets tech' vibe. Use font-weight 700 or 800. Letter-spacing: -0.02em.",
+      "body": "Use 'Manrope' for all UI text, paragraphs, and inputs. It is highly legible and geometric.",
+      "labels": "Use Uppercase + Wide Spacing (tracking-widest) for small labels (e.g., 'LIVE NOW', 'UP NEXT')."
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": {
+        "default": "#020617",
+        "paper": "#0f172a",
+        "surface": "#1e293b"
+      },
+      "primary": {
+        "default": "#06b6d4",
+        "hover": "#22d3ee",
+        "foreground": "#000000"
+      },
+      "secondary": {
+        "default": "#ec4899",
+        "hover": "#f472b6",
+        "foreground": "#ffffff"
+      },
+      "accent": {
+        "yellow": "#facc15",
+        "lime": "#a3e635",
+        "purple": "#a855f7"
+      },
+      "text": {
+        "primary": "#f8fafc",
+        "secondary": "#94a3b8",
+        "muted": "#64748b"
+      }
+    },
+    "gradients": {
+      "brand_gradient": "bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500",
+      "glass_surface": "bg-slate-900/70 backdrop-blur-xl border border-white/10",
+      "neon_glow": "shadow-[0_0_20px_rgba(6,182,212,0.5)]"
+    },
+    "tailwind_config_extension": {
+      "colors": {
+        "carib-night": "#020617",
+        "carib-sea": "#06b6d4",
+        "carib-sunset": "#ec4899",
+        "carib-sun": "#facc15"
+      }
+    }
+  },
+  "layout": {
+    "grid_system": "Bento Grid (Asymmetrical)",
+    "spacing": "Generous. Use p-6 or p-8 for cards. Gap-6 for grids.",
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "z_index": {
+      "background": "-10",
+      "content": "10",
+      "sticky_nav": "40",
+      "modal": "50",
+      "toast": "60"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-cyan-500 hover:bg-cyan-400 text-black font-bold rounded-full px-8 py-3 transition-all hover:scale-105 shadow-[0_0_15px_rgba(6,182,212,0.4)]",
+      "secondary": "bg-white/10 hover:bg-white/20 text-white font-medium rounded-full px-6 py-2 backdrop-blur-md border border-white/10",
+      "icon": "p-3 rounded-full hover:bg-white/10 transition-colors text-white"
+    },
+    "cards": {
+      "style": "Glassmorphism. bg-slate-900/60 backdrop-blur-md border border-white/5 rounded-2xl hover:border-cyan-500/30 transition-colors",
+      "padding": "p-6"
+    },
+    "inputs": {
+      "style": "bg-slate-950/50 border-white/10 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 rounded-xl text-white placeholder:text-slate-500"
+    },
+    "player": {
+      "position": "Fixed bottom (z-50)",
+      "style": "Full width, glassmorphism (bg-black/80 backdrop-blur-xl), border-t border-white/10",
+      "elements": "Large play button, neon progress bar, album art glow"
+    }
+  },
+  "visual_enhancers": {
+    "textures": "Use a subtle noise overlay (opacity 0.05) on the entire app to give it a 'film grain' look.",
+    "background_image": "Use the 'Dark Tropical Palm' image as a fixed background with an overlay of bg-slate-950/90 to ensure text readability.",
+    "decorations": "Use abstract 3D shapes or blurred neon orbs in the background behind the glass cards."
+  },
+  "motion": {
+    "page_transition": "Fade in + Slide up (y: 20 -> 0, opacity: 0 -> 1)",
+    "hover_effects": "Scale up (1.02) + Glow increase",
+    "loading": "Pulsing neon circle or 'Audio Wave' animation",
+    "library": "framer-motion"
+  },
+  "media": {
+    "image_urls": {
+      "background_texture": "https://images.unsplash.com/photo-1740284443465-aef0606836d1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxkYXJrJTIwdHJvcGljYWwlMjBwYWxtJTIwbGVhdmVzJTIwbmVvbiUyMHRleHR1cmV8ZW58MHx8fHwxNzY3NTU3NTMxfDA&ixlib=rb-4.1.0&q=85",
+      "hero_carnival": "https://images.unsplash.com/photo-1759807859616-54237daa894e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxjYXJpYmJlYW4lMjBjYXJuaXZhbCUyMHZpYnJhbnQlMjBzdHJlZXQlMjBwYXJ0eXxlbnwwfHx8fDE3Njc1NTc1Mjh8MA&ixlib=rb-4.1.0&q=85",
+      "crowd_party": "https://images.unsplash.com/photo-1648477557349-74ab93a7b14e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwzfHxjYXJpYmJlYW4lMjBjYXJuaXZhbCUyMHZpYnJhbnQlMjBzdHJlZXQlMjBwYXJ0eXxlbnwwfHx8fDE3Njc1NTc1Mjh8MA&ixlib=rb-4.1.0&q=85",
+      "dj_placeholder_1": "https://images.unsplash.com/photo-1648522168784-067e98df88c0?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxyYWRpbyUyMGRqJTIwc3R1ZGlvJTIwbWljcm9waG9uZSUyMGhlYWRwaG9uZXMlMjBwb3J0cmFpdHxlbnwwfHx8fDE3Njc1NTc1MzB8MA&ixlib=rb-4.1.0&q=85",
+      "dj_placeholder_2": "https://images.unsplash.com/photo-1584985429577-659bd12ed736?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHw0fHxyYWRpbyUyMGRqJTIwc3R1ZGlvJTIwbWljcm9waG9uZSUyMGhlYWRwaG9uZXMlMjBwb3J0cmFpdHxlbnwwfHx8fDE3Njc1NTc1MzB8MA&ixlib=rb-4.1.0&q=85"
+    },
+    "icons": "Use 'lucide-react' for standard UI icons. Use 'Play', 'Pause', 'SkipForward', 'Volume2', 'Radio', 'Calendar', 'MessageSquare', 'Share2'."
+  },
+  "accessibility": {
+    "contrast": "Ensure all text on glass backgrounds has sufficient contrast. Use white text on dark glass.",
+    "focus_states": "Visible cyan ring (ring-2 ring-cyan-500) on all interactive elements.",
+    "aria_labels": "All icon-only buttons (Play, Pause) MUST have aria-label."
+  },
+  "instructions_to_main_agent": {
+    "step_1": "Install dependencies: `npm install framer-motion lucide-react clsx tailwind-merge`.",
+    "step_2": "Update `tailwind.config.js` to include the custom colors and fonts defined above.",
+    "step_3": "Create a `Layout` component that includes the fixed background image and the global audio player.",
+    "step_4": "Implement the Audio Player using the HTML5 `<audio>` tag. Source URL: `http://64.150.176.42:8006/Live`.",
+    "step_5": "Build the Home Page with a 'Hero' section (Now Playing) and a 'Chat' sidebar/drawer.",
+    "step_6": "Ensure the 'Chat' is real-time (mocked for MVP if backend not ready, but UI must reflect it).",
+    "critical_rule": "DO NOT use white backgrounds. The app is strictly Dark Mode. Use gradients and glassmorphism to create depth."
+  },
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: `transition: all`. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add `.App { text-align: center; }` in the css file. This disrupts the human natural reading flow of text.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Create new components that match the style and conventions of existing components when needed.",
+    "Examine existing components to understand the project's component patterns before creating new ones.",
+    "Components MUST use named exports (export const ComponentName = ...).",
+    "Pages MUST use default exports (export default function PageName() {...}).",
+    "Use `sonner` for toasts. Sonner component are located in `/app/src/components/ui/sonner.tsx`."
+  ]
+}
