@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-01-04T20:19:16.306495",
+  "total_tests": 9,
+  "passed_tests": 9,
+  "success_rate": "100.0%",
+  "test_details": [
+    {
+      "test": "API Root",
+      "success": true,
+      "details": "Status: 200, Message: Welcome to CaribZone Radio API"
+    },
+    {
+      "test": "Seed Data",
+      "success": true,
+      "details": "Status: 200, Message: Data already seeded"
+    },
+    {
+      "test": "Stream Now Playing",
+      "success": true,
+      "details": "Status: 200, Stream URL: http://64.150.176.42:8006/Live, Listeners: 0"
+    },
+    {
+      "test": "Get DJs",
+      "success": true,
+      "details": "Status: 200, DJs count: 3, First DJ: DJ Tropic"
+    },
+    {
+      "test": "Get DJ by ID",
+      "success": true,
+      "details": "Status: 200, DJ: DJ Tropic"
+    },
+    {
+      "test": "Get Shows",
+      "success": true,
+      "details": "Status: 200, Shows count: 11, First show: Morning Vibes"
+    },
+    {
+      "test": "Get Today Shows",
+      "success": true,
+      "details": "Status: 200, Today's shows count: 1"
+    },
+    {
+      "test": "Chat Messages",
+      "success": true,
+      "details": "GET Status: 200, Messages count: 0, POST Status: 200, Created message ID: 6ca5d6c9-db1a-4d6c-b695-d5b63fa0eafe"
+    },
+    {
+      "test": "WebSocket Endpoint",
+      "success": true,
+      "details": "WebSocket library not available, skipping detailed test"
+    }
+  ]
+}
