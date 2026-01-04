@@ -467,6 +467,22 @@ const HomePage = () => {
                 <div className="text-sm text-slate-400">Expert DJs</div>
               </div>
             </div>
+
+            {/* Powered by CaribZoneTopup */}
+            <a 
+              href="https://www.CaribZoneTopup.com" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="glass-card p-4 flex items-center justify-center gap-4 hover:border-carib-sea/30 transition-all group"
+              data-testid="powered-by-home"
+            >
+              <span className="text-slate-400 group-hover:text-slate-300 transition-colors">Powered by</span>
+              <img 
+                src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/x3gsylec_CaribZoneTopup%20Logo.jpg" 
+                alt="CaribZone Topup" 
+                className="h-12 w-auto rounded-lg group-hover:scale-105 transition-transform"
+              />
+            </a>
           </div>
 
           {/* Chat Sidebar */}
