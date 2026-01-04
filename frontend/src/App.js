@@ -94,7 +94,6 @@ const AudioPlayerContext = ({ children }) => {
       <audio 
         ref={handleAudioRef}
         preload="none"
-        crossOrigin="anonymous"
       />
       {children({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading })}
     </>
