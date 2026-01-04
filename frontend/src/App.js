@@ -473,15 +473,20 @@ const HomePage = () => {
               href="https://www.CaribZoneTopup.com" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="glass-card p-4 flex items-center justify-center gap-4 hover:border-carib-sea/30 transition-all group"
+              className="glass-card p-4 flex flex-col items-center justify-center gap-2 hover:border-carib-sea/30 transition-all group"
               data-testid="powered-by-home"
             >
-              <span className="text-slate-400 group-hover:text-slate-300 transition-colors">Powered by</span>
-              <img 
-                src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/x3gsylec_CaribZoneTopup%20Logo.jpg" 
-                alt="CaribZone Topup" 
-                className="h-12 w-auto rounded-lg group-hover:scale-105 transition-transform"
-              />
+              <div className="flex items-center gap-4">
+                <span className="text-slate-400 group-hover:text-slate-300 transition-colors">Powered by</span>
+                <img 
+                  src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/x3gsylec_CaribZoneTopup%20Logo.jpg" 
+                  alt="CaribZone Topup" 
+                  className="h-12 w-auto rounded-lg group-hover:scale-105 transition-transform"
+                />
+              </div>
+              <p className="text-carib-sea hover:text-cyan-400 text-sm font-medium transition-colors text-center">
+                Click Here to Send Data Plans to Students in Jamaica
+              </p>
             </a>
           </div>
 
