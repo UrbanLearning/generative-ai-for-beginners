@@ -21,6 +21,7 @@ const AudioPlayerContext = ({ children }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [nowPlaying, setNowPlaying] = useState({
     title: "CaribZone Live Radio",
     artist: "Various Artists",
@@ -29,18 +30,6 @@ const AudioPlayerContext = ({ children }) => {
     listeners: 0
   });
   const audioRef = useRef(null);
-
-  useEffect(() => {
-    audioRef.current = new Audio(STREAM_URL);
-    audioRef.current.volume = volume;
-    
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -63,17 +52,29 @@ const AudioPlayerContext = ({ children }) => {
     return () => clearInterval(interval);
   }, [fetchNowPlaying]);
 
-  const togglePlay = () => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        audioRef.current.play().catch(e => {
-          console.error("Playback failed:", e);
-          toast.error("Playback failed. Please try again.");
-        });
+  const togglePlay = async () => {
+    if (!audioRef.current) return;
+    
+    if (isPlaying) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      setIsPlaying(false);
+    } else {
+      setIsLoading(true);
+      try {
+        // Reload the stream each time to get fresh connection
+        audioRef.current.src = STREAM_URL + "?nocache=" + Date.now();
+        audioRef.current.load();
+        await audioRef.current.play();
+        setIsPlaying(true);
+        toast.success("Now streaming CaribZone Radio!");
+      } catch (e) {
+        console.error("Playback failed:", e);
+        toast.error("Playback failed. Click play to try again.");
+        setIsPlaying(false);
+      } finally {
+        setIsLoading(false);
       }
-      setIsPlaying(!isPlaying);
     }
   };
 
@@ -81,7 +82,23 @@ const AudioPlayerContext = ({ children }) => {
     setIsMuted(!isMuted);
   };
 
-  return children({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying });
+  const handleAudioRef = (element) => {
+    audioRef.current = element;
+    if (element) {
+      element.volume = volume;
+    }
+  };
+
+  return (
+    <>
+      <audio 
+        ref={handleAudioRef}
+        preload="none"
+        crossOrigin="anonymous"
+      />
+      {children({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading })}
+    </>
+  );
 };
 
 // Visualizer Component
