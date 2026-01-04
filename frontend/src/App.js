@@ -245,6 +245,22 @@ const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggle
             </DropdownMenu>
 
             <span className="text-sm text-slate-500">{nowPlaying.listeners} listening</span>
+
+            {/* Powered by CaribZoneTopup */}
+            <a 
+              href="https://www.CaribZoneTopup.com" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 ml-4 hover:opacity-80 transition-opacity"
+              data-testid="powered-by-link"
+            >
+              <span className="text-xs text-slate-500">Powered by</span>
+              <img 
+                src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/x3gsylec_CaribZoneTopup%20Logo.jpg" 
+                alt="CaribZone Topup" 
+                className="h-8 w-auto rounded"
+              />
+            </a>
           </div>
         </div>
       </div>
