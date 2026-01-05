@@ -540,6 +540,16 @@ class CaribZoneAPITester:
         print("\n🔌 Testing WebSocket...")
         self.test_websocket_endpoint()
         
+        # Test Admin endpoints
+        print("\n🔐 Testing Admin endpoints...")
+        self.test_admin_login()
+        self.test_admin_login_invalid()
+        self.test_admin_verify()
+        self.test_admin_unauthorized_access()
+        self.test_admin_dj_crud()
+        self.test_admin_show_crud()
+        self.test_admin_chat_moderation()
+        
         # Print summary
         print("\n" + "=" * 50)
         print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")
