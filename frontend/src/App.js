@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, NavLink, useLocation } from "react-router-dom";
 import axios from "axios";
-import { Play, Pause, Volume2, VolumeX, Radio, Calendar, Users, MessageSquare, Share2, Send, Twitter, Facebook, Link2, Settings } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Radio, Calendar, Users, MessageSquare, Share2, Send, Twitter, Facebook, Link2, Settings, Info, Handshake, Newspaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
