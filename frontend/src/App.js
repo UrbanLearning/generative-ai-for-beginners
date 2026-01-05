@@ -845,13 +845,20 @@ function App() {
         <AudioPlayerContext>
           {(playerProps) => (
             <>
-              <Navigation />
               <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/schedule" element={<SchedulePage />} />
-                <Route path="/djs" element={<DJsPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+                <Route path="*" element={
+                  <>
+                    <Navigation />
+                    <Routes>
+                      <Route path="/" element={<HomePage />} />
+                      <Route path="/schedule" element={<SchedulePage />} />
+                      <Route path="/djs" element={<DJsPage />} />
+                    </Routes>
+                    <AudioPlayer {...playerProps} />
+                  </>
+                } />
               </Routes>
-              <AudioPlayer {...playerProps} />
             </>
           )}
         </AudioPlayerContext>
@@ -861,5 +868,15 @@ function App() {
     </div>
   );
 }
+
+// Lazy load AdminPage
+const AdminPage = React.lazy(() => import("@/pages/AdminPage"));
+
+// Wrap with Suspense
+const AdminPageWrapper = () => (
+  <React.Suspense fallback={<div className="min-h-screen bg-carib-night flex items-center justify-center"><div className="w-8 h-8 border-2 border-carib-sea border-t-transparent rounded-full animate-spin" /></div>}>
+    <AdminPage />
+  </React.Suspense>
+);
 
 export default App;
