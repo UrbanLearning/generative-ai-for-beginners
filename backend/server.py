@@ -110,6 +110,43 @@ class NowPlaying(BaseModel):
     listeners: int = 0
     stream_url: str = "http://64.150.176.42:8006/Live"
 
+# Partner model
+class Partner(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    description: Optional[str] = None
+    logo_url: Optional[str] = None
+    website_url: Optional[str] = None
+    stream_url: Optional[str] = None
+    location: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PartnerCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    logo_url: Optional[str] = None
+    website_url: Optional[str] = None
+    stream_url: Optional[str] = None
+    location: Optional[str] = None
+
+class PartnerUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    logo_url: Optional[str] = None
+    website_url: Optional[str] = None
+    stream_url: Optional[str] = None
+    location: Optional[str] = None
+
+# News article model
+class NewsArticle(BaseModel):
+    title: str
+    description: Optional[str] = None
+    link: str
+    image_url: Optional[str] = None
+    source: str
+    published_at: Optional[str] = None
+
 # Root endpoint
 @api_router.get("/")
 async def root():
