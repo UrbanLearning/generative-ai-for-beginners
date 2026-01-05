@@ -139,6 +139,9 @@ export default function AdminPage() {
             <TabsTrigger value="chat" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
               <MessageSquare className="w-4 h-4 mr-2" /> Chat
             </TabsTrigger>
+            <TabsTrigger value="partners" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
+              <Handshake className="w-4 h-4 mr-2" /> Partners
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="djs">
@@ -151,6 +154,10 @@ export default function AdminPage() {
 
           <TabsContent value="chat">
             <ChatManager password={adminPassword} />
+          </TabsContent>
+
+          <TabsContent value="partners">
+            <PartnersManager password={adminPassword} />
           </TabsContent>
         </Tabs>
       </main>
