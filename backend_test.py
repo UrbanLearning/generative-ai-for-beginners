@@ -236,6 +236,273 @@ class CaribZoneAPITester:
             self.log_test("WebSocket Endpoint", False, f"Error: {str(e)}")
             return False
 
+    # =====================
+    # ADMIN ENDPOINT TESTS
+    # =====================
+    
+    def test_admin_login(self, password="Caribzone10620"):
+        """Test admin login"""
+        try:
+            response = requests.post(
+                f"{self.api_url}/admin/login", 
+                json={"password": password}, 
+                timeout=10
+            )
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            if success:
+                data = response.json()
+                if data.get('success'):
+                    details += f", Message: {data.get('message', 'Login successful')}"
+                else:
+                    success = False
+                    details += ", Login failed"
+            self.log_test("Admin Login", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Login", False, f"Error: {str(e)}")
+            return False
+
+    def test_admin_login_invalid(self):
+        """Test admin login with invalid password"""
+        try:
+            response = requests.post(
+                f"{self.api_url}/admin/login", 
+                json={"password": "wrongpassword"}, 
+                timeout=10
+            )
+            success = response.status_code == 401
+            details = f"Status: {response.status_code}"
+            if success:
+                details += ", Correctly rejected invalid password"
+            else:
+                details += ", Should have rejected invalid password"
+            self.log_test("Admin Login Invalid", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Login Invalid", False, f"Error: {str(e)}")
+            return False
+
+    def test_admin_verify(self, password="Caribzone10620"):
+        """Test admin verify endpoint"""
+        try:
+            response = requests.post(
+                f"{self.api_url}/admin/verify", 
+                json={"password": password}, 
+                timeout=10
+            )
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            if success:
+                data = response.json()
+                if data.get('valid'):
+                    details += ", Password verified"
+                else:
+                    success = False
+                    details += ", Password not verified"
+            self.log_test("Admin Verify", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Verify", False, f"Error: {str(e)}")
+            return False
+
+    def test_admin_dj_crud(self, password="Caribzone10620"):
+        """Test admin DJ CRUD operations"""
+        try:
+            # Test creating a DJ
+            test_dj = {
+                "name": "Test DJ Admin",
+                "bio": "Test DJ created by admin test",
+                "image_url": "https://example.com/test.jpg",
+                "social_links": {"instagram": "@testdj"}
+            }
+            
+            create_response = requests.post(
+                f"{self.api_url}/admin/djs?password={password}",
+                json=test_dj,
+                timeout=10
+            )
+            create_success = create_response.status_code == 200
+            details = f"Create Status: {create_response.status_code}"
+            
+            if create_success:
+                created_dj = create_response.json()
+                dj_id = created_dj.get('id')
+                details += f", Created DJ ID: {dj_id}"
+                
+                # Test updating the DJ
+                update_data = {"name": "Updated Test DJ"}
+                update_response = requests.put(
+                    f"{self.api_url}/admin/djs/{dj_id}?password={password}",
+                    json=update_data,
+                    timeout=10
+                )
+                update_success = update_response.status_code == 200
+                details += f", Update Status: {update_response.status_code}"
+                
+                # Test deleting the DJ
+                delete_response = requests.delete(
+                    f"{self.api_url}/admin/djs/{dj_id}?password={password}",
+                    timeout=10
+                )
+                delete_success = delete_response.status_code == 200
+                details += f", Delete Status: {delete_response.status_code}"
+                
+                overall_success = create_success and update_success and delete_success
+            else:
+                overall_success = False
+                
+            self.log_test("Admin DJ CRUD", overall_success, details)
+            return overall_success
+            
+        except Exception as e:
+            self.log_test("Admin DJ CRUD", False, f"Error: {str(e)}")
+            return False
+
+    def test_admin_show_crud(self, password="Caribzone10620"):
+        """Test admin Show CRUD operations"""
+        try:
+            # First get a DJ to use for the show
+            djs_response = requests.get(f"{self.api_url}/djs", timeout=10)
+            if djs_response.status_code != 200 or not djs_response.json():
+                self.log_test("Admin Show CRUD", False, "No DJs available for show test")
+                return False
+                
+            dj = djs_response.json()[0]
+            
+            # Test creating a show
+            test_show = {
+                "title": "Test Show Admin",
+                "description": "Test show created by admin test",
+                "dj_id": dj['id'],
+                "dj_name": dj['name'],
+                "day_of_week": 1,
+                "start_time": "10:00",
+                "end_time": "12:00"
+            }
+            
+            create_response = requests.post(
+                f"{self.api_url}/admin/shows?password={password}",
+                json=test_show,
+                timeout=10
+            )
+            create_success = create_response.status_code == 200
+            details = f"Create Status: {create_response.status_code}"
+            
+            if create_success:
+                created_show = create_response.json()
+                show_id = created_show.get('id')
+                details += f", Created Show ID: {show_id}"
+                
+                # Test updating the show
+                update_data = {"title": "Updated Test Show"}
+                update_response = requests.put(
+                    f"{self.api_url}/admin/shows/{show_id}?password={password}",
+                    json=update_data,
+                    timeout=10
+                )
+                update_success = update_response.status_code == 200
+                details += f", Update Status: {update_response.status_code}"
+                
+                # Test deleting the show
+                delete_response = requests.delete(
+                    f"{self.api_url}/admin/shows/{show_id}?password={password}",
+                    timeout=10
+                )
+                delete_success = delete_response.status_code == 200
+                details += f", Delete Status: {delete_response.status_code}"
+                
+                overall_success = create_success and update_success and delete_success
+            else:
+                overall_success = False
+                
+            self.log_test("Admin Show CRUD", overall_success, details)
+            return overall_success
+            
+        except Exception as e:
+            self.log_test("Admin Show CRUD", False, f"Error: {str(e)}")
+            return False
+
+    def test_admin_chat_moderation(self, password="Caribzone10620"):
+        """Test admin chat moderation"""
+        try:
+            # First create a test message
+            test_message = {
+                "username": f"TestUser_{int(time.time())}",
+                "message": "Test message for admin deletion"
+            }
+            
+            create_response = requests.post(
+                f"{self.api_url}/chat/messages",
+                json=test_message,
+                timeout=10
+            )
+            
+            if create_response.status_code != 200:
+                self.log_test("Admin Chat Moderation", False, "Failed to create test message")
+                return False
+                
+            created_msg = create_response.json()
+            msg_id = created_msg.get('id')
+            
+            # Test deleting the message
+            delete_response = requests.delete(
+                f"{self.api_url}/admin/chat/{msg_id}?password={password}",
+                timeout=10
+            )
+            delete_success = delete_response.status_code == 200
+            details = f"Delete Message Status: {delete_response.status_code}"
+            
+            # Test clear all chat (be careful with this in production!)
+            # We'll skip this test to avoid clearing real chat data
+            # clear_response = requests.delete(
+            #     f"{self.api_url}/admin/chat/clear/all?password={password}",
+            #     timeout=10
+            # )
+            # clear_success = clear_response.status_code == 200
+            # details += f", Clear All Status: {clear_response.status_code}"
+            
+            self.log_test("Admin Chat Moderation", delete_success, details)
+            return delete_success
+            
+        except Exception as e:
+            self.log_test("Admin Chat Moderation", False, f"Error: {str(e)}")
+            return False
+
+    def test_admin_unauthorized_access(self):
+        """Test that admin endpoints reject unauthorized access"""
+        try:
+            # Test with wrong password
+            wrong_password = "wrongpassword"
+            
+            # Test DJ creation with wrong password
+            test_dj = {
+                "name": "Unauthorized DJ",
+                "bio": "This should fail",
+                "image_url": "https://example.com/test.jpg",
+                "social_links": {}
+            }
+            
+            response = requests.post(
+                f"{self.api_url}/admin/djs?password={wrong_password}",
+                json=test_dj,
+                timeout=10
+            )
+            
+            success = response.status_code == 401
+            details = f"Status: {response.status_code}"
+            if success:
+                details += ", Correctly rejected unauthorized access"
+            else:
+                details += ", Should have rejected unauthorized access"
+                
+            self.log_test("Admin Unauthorized Access", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Admin Unauthorized Access", False, f"Error: {str(e)}")
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🎵 Starting CaribZone Radio API Tests...")
