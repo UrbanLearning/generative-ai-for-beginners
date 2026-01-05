@@ -54,7 +54,8 @@ export default function AdminPage() {
         toast.success("Welcome to Admin Panel");
       }
     } catch (e) {
-      toast.error("Invalid password");
+      toast.error("Invalid password. Please try again.");
+      setPassword("");
     }
   };
 
