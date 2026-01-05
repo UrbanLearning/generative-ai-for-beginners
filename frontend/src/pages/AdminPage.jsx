@@ -790,19 +790,3 @@ function PartnersManager({ password }) {
     </div>
   );
 }
-                </div>
-                <p className="text-white mt-1">{msg.message}</p>
-              </div>
-              <Button size="sm" variant="ghost" onClick={() => handleDelete(msg.id)} className="text-red-400 shrink-0">
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            </div>
-          ))}
-          {messages.length === 0 && (
-            <p className="text-center text-slate-500 py-8">No messages</p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
