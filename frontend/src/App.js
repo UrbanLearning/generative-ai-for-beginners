@@ -561,7 +561,7 @@ const HomePage = () => {
           <h1 className="font-syne text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-4 flex items-center justify-center gap-4 flex-wrap">
             Welcome to 
             <img 
-              src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/00dg549b_CaribZone%20Logo.png" 
+              src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/1x0w18wu_ChatGPT%20Image%20Jan%204%2C%202026%2C%2004_13_36%20PM.png" 
               alt="CaribZone" 
               className="h-16 sm:h-20 lg:h-24 w-auto inline-block"
             />
