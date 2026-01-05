@@ -200,6 +200,14 @@ const AudioPlayerContext = ({ children }) => {
     setIsMuted(!isMuted);
   };
 
+  // Update Media Session when state changes
+  useEffect(() => {
+    updateMediaSession(nowPlaying, isPlaying, 
+      () => { if (!isPlaying) togglePlay(); },
+      () => { if (isPlaying) togglePlay(); }
+    );
+  }, [nowPlaying, isPlaying]);
+
   return (
     <>
       <audio 
