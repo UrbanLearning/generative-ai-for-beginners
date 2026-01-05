@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-01-04T20:19:16.306495",
-  "total_tests": 9,
-  "passed_tests": 9,
+  "timestamp": "2026-01-05T13:12:58.156514",
+  "total_tests": 16,
+  "passed_tests": 16,
   "success_rate": "100.0%",
   "test_details": [
     {
@@ -37,17 +37,52 @@
     {
       "test": "Get Today Shows",
       "success": true,
-      "details": "Status: 200, Today's shows count: 1"
+      "details": "Status: 200, Today's shows count: 3"
     },
     {
       "test": "Chat Messages",
       "success": true,
-      "details": "GET Status: 200, Messages count: 0, POST Status: 200, Created message ID: 6ca5d6c9-db1a-4d6c-b695-d5b63fa0eafe"
+      "details": "GET Status: 200, Messages count: 4, POST Status: 200, Created message ID: 0c254589-ded4-4968-87a4-fdf1d48a02ec"
     },
     {
       "test": "WebSocket Endpoint",
       "success": true,
       "details": "WebSocket library not available, skipping detailed test"
+    },
+    {
+      "test": "Admin Login",
+      "success": true,
+      "details": "Status: 200, Message: Login successful"
+    },
+    {
+      "test": "Admin Login Invalid",
+      "success": true,
+      "details": "Status: 401, Correctly rejected invalid password"
+    },
+    {
+      "test": "Admin Verify",
+      "success": true,
+      "details": "Status: 200, Password verified"
+    },
+    {
+      "test": "Admin Unauthorized Access",
+      "success": true,
+      "details": "Status: 401, Correctly rejected unauthorized access"
+    },
+    {
+      "test": "Admin DJ CRUD",
+      "success": true,
+      "details": "Create Status: 200, Created DJ ID: cc417684-61e9-4f02-bf4f-768cd8a82c82, Update Status: 200, Delete Status: 200"
+    },
+    {
+      "test": "Admin Show CRUD",
+      "success": true,
+      "details": "Create Status: 200, Created Show ID: 5a833e1d-3a39-48a6-af87-7dcd12b53892, Update Status: 200, Delete Status: 200"
+    },
+    {
+      "test": "Admin Chat Moderation",
+      "success": true,
+      "details": "Delete Message Status: 200"
     }
   ]
 }
