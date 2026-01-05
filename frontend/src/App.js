@@ -243,8 +243,11 @@ const Navigation = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <NavLink to="/" className="flex items-center gap-2">
-            <Radio className="w-8 h-8 text-carib-sea" />
-            <span className="font-syne font-bold text-xl text-white">CaribZone</span>
+            <img 
+              src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/1x0w18wu_ChatGPT%20Image%20Jan%204%2C%202026%2C%2004_13_36%20PM.png" 
+              alt="CaribZone Radio" 
+              className="h-12 w-auto"
+            />
           </NavLink>
           <div className="flex items-center gap-1 overflow-x-auto">
             <NavLink to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`} data-testid="nav-home">
