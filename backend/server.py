@@ -716,7 +716,24 @@ async def seed_data():
         show["created_at"] = datetime.now(timezone.utc).isoformat()
         await db.shows.insert_one(show)
     
-    return {"message": "Data seeded successfully", "djs": len(djs_data), "shows": len(shows_data)}
+    # Seed Partners
+    partners_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "name": "RoadBlock Radio",
+            "description": "Blazin Caribbean Vibez - Your source for the hottest Caribbean music 24/7",
+            "logo_url": "https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/fya1my5d_RoadBlock%20Logo.jpg",
+            "website_url": "https://roadblockradio.com",
+            "stream_url": "",
+            "location": "Caribbean",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+    
+    for partner in partners_data:
+        await db.partners.insert_one(partner)
+    
+    return {"message": "Data seeded successfully", "djs": len(djs_data), "shows": len(shows_data), "partners": len(partners_data)}
 
 # Include the router
 app.include_router(api_router)
