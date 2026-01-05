@@ -578,6 +578,185 @@ function ChatManager({ password }) {
             <AlertDialogHeader>
               <AlertDialogTitle>Clear all messages?</AlertDialogTitle>
               <AlertDialogDescription>This will delete all chat messages. This action cannot be undone.</AlertDialogDescription>
+
+
+// Partners Manager Component
+function PartnersManager({ password }) {
+  const [partners, setPartners] = useState([]);
+  const [editingPartner, setEditingPartner] = useState(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "", description: "", logo_url: "", website_url: "", stream_url: "", location: ""
+  });
+
+  const fetchPartners = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/partners`);
+      setPartners(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch partners");
+    }
+  }, []);
+
+  useEffect(() => { fetchPartners(); }, [fetchPartners]);
+
+  const handleSave = async () => {
+    try {
+      if (editingPartner) {
+        await axios.put(`${API}/admin/partners/${editingPartner.id}?password=${password}`, formData);
+        toast.success("Partner updated");
+      } else {
+        await axios.post(`${API}/admin/partners?password=${password}`, formData);
+        toast.success("Partner created");
+      }
+      fetchPartners();
+      setEditingPartner(null);
+      setIsAddingNew(false);
+      setFormData({ name: "", description: "", logo_url: "", website_url: "", stream_url: "", location: "" });
+    } catch (e) {
+      toast.error("Failed to save partner");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/partners/${id}?password=${password}`);
+      toast.success("Partner deleted");
+      fetchPartners();
+    } catch (e) {
+      toast.error("Failed to delete partner");
+    }
+  };
+
+  const startEdit = (partner) => {
+    setEditingPartner(partner);
+    setFormData({
+      name: partner.name || "",
+      description: partner.description || "",
+      logo_url: partner.logo_url || "",
+      website_url: partner.website_url || "",
+      stream_url: partner.stream_url || "",
+      location: partner.location || ""
+    });
+    setIsAddingNew(true);
+  };
+
+  const startNew = () => {
+    setEditingPartner(null);
+    setFormData({ name: "", description: "", logo_url: "", website_url: "", stream_url: "", location: "" });
+    setIsAddingNew(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne text-2xl font-bold text-white">Manage Partners</h2>
+        <Button onClick={startNew} className="btn-primary" data-testid="add-partner-btn">
+          <Plus className="w-4 h-4 mr-2" /> Add Partner
+        </Button>
+      </div>
+
+      {isAddingNew && (
+        <div className="glass-card p-6 space-y-4">
+          <h3 className="font-syne font-bold text-white">{editingPartner ? 'Edit Partner' : 'New Partner'}</h3>
+          <Input
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder="Partner Name"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Textarea
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Description"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.location}
+            onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+            placeholder="Location (e.g., Kingston, Jamaica)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.logo_url}
+            onChange={(e) => setFormData({ ...formData, logo_url: e.target.value })}
+            placeholder="Logo URL"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.website_url}
+            onChange={(e) => setFormData({ ...formData, website_url: e.target.value })}
+            placeholder="Website URL"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.stream_url}
+            onChange={(e) => setFormData({ ...formData, stream_url: e.target.value })}
+            placeholder="Stream URL"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="btn-primary">
+              <Save className="w-4 h-4 mr-2" /> Save
+            </Button>
+            <Button variant="ghost" onClick={() => setIsAddingNew(false)} className="text-slate-400">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {partners.map((partner) => (
+          <div key={partner.id} className="glass-card p-4" data-testid="admin-partner-card">
+            <div className="flex items-start gap-4">
+              {partner.logo_url ? (
+                <img src={partner.logo_url} alt={partner.name} className="w-12 h-12 rounded-lg object-cover bg-white/10" />
+              ) : (
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-carib-sea to-carib-sunset flex items-center justify-center">
+                  <Handshake className="w-6 h-6 text-white" />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <h4 className="font-syne font-bold text-white truncate">{partner.name}</h4>
+                {partner.location && <p className="text-slate-500 text-xs">{partner.location}</p>}
+                {partner.description && <p className="text-slate-400 text-sm line-clamp-2 mt-1">{partner.description}</p>}
+              </div>
+            </div>
+            <div className="flex gap-2 mt-4">
+              <Button size="sm" variant="ghost" onClick={() => startEdit(partner)} className="text-carib-sea">
+                <Edit className="w-4 h-4" />
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="ghost" className="text-red-400">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-slate-900 border-white/10">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Partner?</AlertDialogTitle>
+                    <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleDelete(partner.id)} className="bg-red-500">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        ))}
+        {partners.length === 0 && (
+          <div className="col-span-full glass-card p-8 text-center">
+            <Handshake className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No partners yet. Add your first partner!</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
