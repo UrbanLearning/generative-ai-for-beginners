@@ -866,6 +866,21 @@ function App() {
                     <Route path="/" element={<HomePage />} />
                     <Route path="/schedule" element={<SchedulePage />} />
                     <Route path="/djs" element={<DJsPage />} />
+                    <Route path="/news" element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <NewsPage />
+                      </React.Suspense>
+                    } />
+                    <Route path="/partners" element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <PartnersPage />
+                      </React.Suspense>
+                    } />
+                    <Route path="/about" element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <AboutPage />
+                      </React.Suspense>
+                    } />
                   </Routes>
                   <AudioPlayer {...playerProps} />
                 </>
@@ -880,7 +895,17 @@ function App() {
   );
 }
 
-// Lazy load AdminPage
+// Page loader component
+const PageLoader = () => (
+  <div className="min-h-screen bg-carib-night flex items-center justify-center">
+    <div className="w-8 h-8 border-2 border-carib-sea border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
+// Lazy load pages
 const AdminPage = React.lazy(() => import("@/pages/AdminPage"));
+const NewsPage = React.lazy(() => import("@/pages/NewsPage"));
+const PartnersPage = React.lazy(() => import("@/pages/PartnersPage"));
+const AboutPage = React.lazy(() => import("@/pages/AboutPage"));
 
 export default App;
