@@ -301,6 +301,150 @@ async def websocket_chat(websocket: WebSocket):
     except WebSocketDisconnect:
         manager.disconnect(websocket)
 
+# =====================
+# ADMIN ENDPOINTS
+# =====================
+
+class AdminLogin(BaseModel):
+    password: str
+
+class DJUpdate(BaseModel):
+    name: Optional[str] = None
+    bio: Optional[str] = None
+    image_url: Optional[str] = None
+    social_links: Optional[dict] = None
+
+class ShowUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    dj_id: Optional[str] = None
+    dj_name: Optional[str] = None
+    day_of_week: Optional[int] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    image_url: Optional[str] = None
+
+# Admin authentication
+@api_router.post("/admin/login")
+async def admin_login(login: AdminLogin):
+    if login.password == ADMIN_PASSWORD:
+        return {"success": True, "message": "Login successful"}
+    raise HTTPException(status_code=401, detail="Invalid password")
+
+# Admin verify (check if password is correct)
+@api_router.post("/admin/verify")
+async def admin_verify(login: AdminLogin):
+    if login.password == ADMIN_PASSWORD:
+        return {"valid": True}
+    return {"valid": False}
+
+# Admin DJ management
+@api_router.put("/admin/djs/{dj_id}")
+async def admin_update_dj(dj_id: str, dj_update: DJUpdate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    update_data = {k: v for k, v in dj_update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.djs.update_one({"id": dj_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="DJ not found")
+    
+    return {"message": "DJ updated successfully"}
+
+@api_router.post("/admin/djs")
+async def admin_create_dj(dj_input: DJCreate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    dj = DJ(**dj_input.model_dump())
+    doc = dj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.djs.insert_one(doc)
+    return dj
+
+@api_router.delete("/admin/djs/{dj_id}")
+async def admin_delete_dj(dj_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.djs.delete_one({"id": dj_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="DJ not found")
+    return {"message": "DJ deleted"}
+
+# Admin Show management
+@api_router.put("/admin/shows/{show_id}")
+async def admin_update_show(show_id: str, show_update: ShowUpdate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    update_data = {k: v for k, v in show_update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.shows.update_one({"id": show_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Show not found")
+    
+    return {"message": "Show updated successfully"}
+
+@api_router.post("/admin/shows")
+async def admin_create_show(show_input: ShowCreate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    show = Show(**show_input.model_dump())
+    doc = show.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.shows.insert_one(doc)
+    return show
+
+@api_router.delete("/admin/shows/{show_id}")
+async def admin_delete_show(show_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.shows.delete_one({"id": show_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Show not found")
+    return {"message": "Show deleted"}
+
+# Admin Chat moderation
+@api_router.delete("/admin/chat/{message_id}")
+async def admin_delete_message(message_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.chat_messages.delete_one({"id": message_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Message not found")
+    
+    # Broadcast deletion to all clients
+    await manager.broadcast(json.dumps({
+        "type": "delete_message",
+        "data": {"id": message_id}
+    }))
+    
+    return {"message": "Message deleted"}
+
+@api_router.delete("/admin/chat/clear/all")
+async def admin_clear_chat(password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    await db.chat_messages.delete_many({})
+    
+    # Broadcast clear to all clients
+    await manager.broadcast(json.dumps({
+        "type": "clear_chat",
+        "data": {}
+    }))
+    
+    return {"message": "Chat cleared"}
+
 # Seed data endpoint for initial setup
 @api_router.post("/seed")
 async def seed_data():
