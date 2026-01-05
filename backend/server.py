@@ -615,6 +615,43 @@ async def admin_clear_chat(password: str):
     
     return {"message": "Chat cleared"}
 
+# Admin Partner management
+@api_router.post("/admin/partners")
+async def admin_create_partner(partner_input: PartnerCreate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    partner = Partner(**partner_input.model_dump())
+    doc = partner.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.partners.insert_one(doc)
+    return partner
+
+@api_router.put("/admin/partners/{partner_id}")
+async def admin_update_partner(partner_id: str, partner_update: PartnerUpdate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    update_data = {k: v for k, v in partner_update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.partners.update_one({"id": partner_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    
+    return {"message": "Partner updated successfully"}
+
+@api_router.delete("/admin/partners/{partner_id}")
+async def admin_delete_partner(partner_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.partners.delete_one({"id": partner_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    return {"message": "Partner deleted"}
+
 # Seed data endpoint for initial setup
 @api_router.post("/seed")
 async def seed_data():
