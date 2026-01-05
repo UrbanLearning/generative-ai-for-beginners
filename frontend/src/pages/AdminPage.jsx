@@ -1,0 +1,606 @@
+import { useState, useEffect, useCallback } from "react";
+import axios from "axios";
+import { Lock, Users, Calendar, MessageSquare, Plus, Trash2, Edit, Save, X, LogOut, Radio } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+export default function AdminPage() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [password, setPassword] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const navigate = useNavigate();
+
+  // Check if already logged in
+  useEffect(() => {
+    const savedPassword = sessionStorage.getItem("admin_password");
+    if (savedPassword) {
+      verifyPassword(savedPassword);
+    }
+  }, []);
+
+  const verifyPassword = async (pwd) => {
+    try {
+      const res = await axios.post(`${API}/admin/verify`, { password: pwd });
+      if (res.data.valid) {
+        setIsAuthenticated(true);
+        setAdminPassword(pwd);
+        sessionStorage.setItem("admin_password", pwd);
+      }
+    } catch (e) {
+      sessionStorage.removeItem("admin_password");
+    }
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await axios.post(`${API}/admin/login`, { password });
+      if (res.data.success) {
+        setIsAuthenticated(true);
+        setAdminPassword(password);
+        sessionStorage.setItem("admin_password", password);
+        toast.success("Welcome to Admin Panel");
+      }
+    } catch (e) {
+      toast.error("Invalid password");
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setAdminPassword("");
+    sessionStorage.removeItem("admin_password");
+    toast.success("Logged out");
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-carib-night flex items-center justify-center p-4">
+        <div className="glass-card p-8 w-full max-w-md">
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-carib-sea to-carib-sunset flex items-center justify-center">
+              <Lock className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="font-syne text-2xl font-bold text-white">Admin Login</h1>
+            <p className="text-slate-400 mt-2">Enter password to access admin panel</p>
+          </div>
+          
+          <form onSubmit={handleLogin} className="space-y-4">
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter admin password"
+              className="bg-slate-950/50 border-white/10"
+              data-testid="admin-password-input"
+            />
+            <Button type="submit" className="w-full btn-primary" data-testid="admin-login-btn">
+              Login
+            </Button>
+          </form>
+          
+          <Button 
+            variant="ghost" 
+            className="w-full mt-4 text-slate-400"
+            onClick={() => navigate("/")}
+          >
+            Back to Radio
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-carib-night">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-carib-night/80 backdrop-blur-xl border-b border-white/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-2">
+              <Radio className="w-8 h-8 text-carib-sea" />
+              <span className="font-syne font-bold text-xl text-white">CaribZone Admin</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" onClick={() => navigate("/")} className="text-slate-400">
+                View Site
+              </Button>
+              <Button variant="ghost" onClick={handleLogout} className="text-red-400">
+                <LogOut className="w-4 h-4 mr-2" /> Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Tabs defaultValue="djs" className="w-full">
+          <TabsList className="bg-slate-900/50 border border-white/5 p-1 rounded-xl mb-8">
+            <TabsTrigger value="djs" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
+              <Users className="w-4 h-4 mr-2" /> DJs
+            </TabsTrigger>
+            <TabsTrigger value="shows" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
+              <Calendar className="w-4 h-4 mr-2" /> Shows
+            </TabsTrigger>
+            <TabsTrigger value="chat" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
+              <MessageSquare className="w-4 h-4 mr-2" /> Chat
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="djs">
+            <DJsManager password={adminPassword} />
+          </TabsContent>
+
+          <TabsContent value="shows">
+            <ShowsManager password={adminPassword} />
+          </TabsContent>
+
+          <TabsContent value="chat">
+            <ChatManager password={adminPassword} />
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}
+
+// DJs Manager Component
+function DJsManager({ password }) {
+  const [djs, setDjs] = useState([]);
+  const [editingDj, setEditingDj] = useState(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "", bio: "", image_url: "", social_links: {}
+  });
+
+  const fetchDJs = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/djs`);
+      setDjs(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch DJs");
+    }
+  }, []);
+
+  useEffect(() => { fetchDJs(); }, [fetchDJs]);
+
+  const handleSave = async () => {
+    try {
+      if (editingDj) {
+        await axios.put(`${API}/admin/djs/${editingDj.id}?password=${password}`, formData);
+        toast.success("DJ updated");
+      } else {
+        await axios.post(`${API}/admin/djs?password=${password}`, formData);
+        toast.success("DJ created");
+      }
+      fetchDJs();
+      setEditingDj(null);
+      setIsAddingNew(false);
+      setFormData({ name: "", bio: "", image_url: "", social_links: {} });
+    } catch (e) {
+      toast.error("Failed to save DJ");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/djs/${id}?password=${password}`);
+      toast.success("DJ deleted");
+      fetchDJs();
+    } catch (e) {
+      toast.error("Failed to delete DJ");
+    }
+  };
+
+  const startEdit = (dj) => {
+    setEditingDj(dj);
+    setFormData({
+      name: dj.name,
+      bio: dj.bio,
+      image_url: dj.image_url,
+      social_links: dj.social_links || {}
+    });
+    setIsAddingNew(true);
+  };
+
+  const startNew = () => {
+    setEditingDj(null);
+    setFormData({ name: "", bio: "", image_url: "", social_links: {} });
+    setIsAddingNew(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne text-2xl font-bold text-white">Manage DJs</h2>
+        <Button onClick={startNew} className="btn-primary" data-testid="add-dj-btn">
+          <Plus className="w-4 h-4 mr-2" /> Add DJ
+        </Button>
+      </div>
+
+      {isAddingNew && (
+        <div className="glass-card p-6 space-y-4">
+          <h3 className="font-syne font-bold text-white">{editingDj ? 'Edit DJ' : 'New DJ'}</h3>
+          <Input
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder="DJ Name"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Textarea
+            value={formData.bio}
+            onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+            placeholder="Bio"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.image_url}
+            onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+            placeholder="Image URL"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.social_links.instagram || ""}
+            onChange={(e) => setFormData({ ...formData, social_links: { ...formData.social_links, instagram: e.target.value } })}
+            placeholder="Instagram handle (e.g., @djname)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.social_links.twitter || ""}
+            onChange={(e) => setFormData({ ...formData, social_links: { ...formData.social_links, twitter: e.target.value } })}
+            placeholder="Twitter handle (e.g., @djname)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="btn-primary">
+              <Save className="w-4 h-4 mr-2" /> Save
+            </Button>
+            <Button variant="ghost" onClick={() => setIsAddingNew(false)} className="text-slate-400">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {djs.map((dj) => (
+          <div key={dj.id} className="glass-card p-4" data-testid="admin-dj-card">
+            <div className="flex items-start gap-4">
+              <img src={dj.image_url} alt={dj.name} className="w-16 h-16 rounded-lg object-cover" />
+              <div className="flex-1 min-w-0">
+                <h4 className="font-syne font-bold text-white truncate">{dj.name}</h4>
+                <p className="text-slate-400 text-sm line-clamp-2">{dj.bio}</p>
+              </div>
+            </div>
+            <div className="flex gap-2 mt-4">
+              <Button size="sm" variant="ghost" onClick={() => startEdit(dj)} className="text-carib-sea">
+                <Edit className="w-4 h-4" />
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="ghost" className="text-red-400">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-slate-900 border-white/10">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete DJ?</AlertDialogTitle>
+                    <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleDelete(dj.id)} className="bg-red-500">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Shows Manager Component
+function ShowsManager({ password }) {
+  const [shows, setShows] = useState([]);
+  const [djs, setDjs] = useState([]);
+  const [editingShow, setEditingShow] = useState(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "", description: "", dj_id: "", dj_name: "", day_of_week: 0, start_time: "", end_time: ""
+  });
+
+  const fetchShows = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/shows`);
+      setShows(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch shows");
+    }
+  }, []);
+
+  const fetchDJs = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/djs`);
+      setDjs(res.data);
+    } catch (e) {
+      console.error("Failed to fetch DJs");
+    }
+  }, []);
+
+  useEffect(() => { fetchShows(); fetchDJs(); }, [fetchShows, fetchDJs]);
+
+  const handleSave = async () => {
+    try {
+      const selectedDj = djs.find(d => d.id === formData.dj_id);
+      const dataToSave = {
+        ...formData,
+        dj_name: selectedDj?.name || formData.dj_name
+      };
+      
+      if (editingShow) {
+        await axios.put(`${API}/admin/shows/${editingShow.id}?password=${password}`, dataToSave);
+        toast.success("Show updated");
+      } else {
+        await axios.post(`${API}/admin/shows?password=${password}`, dataToSave);
+        toast.success("Show created");
+      }
+      fetchShows();
+      setEditingShow(null);
+      setIsAddingNew(false);
+      setFormData({ title: "", description: "", dj_id: "", dj_name: "", day_of_week: 0, start_time: "", end_time: "" });
+    } catch (e) {
+      toast.error("Failed to save show");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/shows/${id}?password=${password}`);
+      toast.success("Show deleted");
+      fetchShows();
+    } catch (e) {
+      toast.error("Failed to delete show");
+    }
+  };
+
+  const startEdit = (show) => {
+    setEditingShow(show);
+    setFormData({
+      title: show.title,
+      description: show.description,
+      dj_id: show.dj_id,
+      dj_name: show.dj_name,
+      day_of_week: show.day_of_week,
+      start_time: show.start_time,
+      end_time: show.end_time
+    });
+    setIsAddingNew(true);
+  };
+
+  const startNew = () => {
+    setEditingShow(null);
+    setFormData({ title: "", description: "", dj_id: "", dj_name: "", day_of_week: 0, start_time: "", end_time: "" });
+    setIsAddingNew(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne text-2xl font-bold text-white">Manage Shows</h2>
+        <Button onClick={startNew} className="btn-primary" data-testid="add-show-btn">
+          <Plus className="w-4 h-4 mr-2" /> Add Show
+        </Button>
+      </div>
+
+      {isAddingNew && (
+        <div className="glass-card p-6 space-y-4">
+          <h3 className="font-syne font-bold text-white">{editingShow ? 'Edit Show' : 'New Show'}</h3>
+          <Input
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            placeholder="Show Title"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Textarea
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Description"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Select value={formData.dj_id} onValueChange={(v) => setFormData({ ...formData, dj_id: v })}>
+            <SelectTrigger className="bg-slate-950/50 border-white/10">
+              <SelectValue placeholder="Select DJ" />
+            </SelectTrigger>
+            <SelectContent className="bg-slate-900 border-white/10">
+              {djs.map((dj) => (
+                <SelectItem key={dj.id} value={dj.id}>{dj.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={String(formData.day_of_week)} onValueChange={(v) => setFormData({ ...formData, day_of_week: parseInt(v) })}>
+            <SelectTrigger className="bg-slate-950/50 border-white/10">
+              <SelectValue placeholder="Select Day" />
+            </SelectTrigger>
+            <SelectContent className="bg-slate-900 border-white/10">
+              {DAYS.map((day, i) => (
+                <SelectItem key={i} value={String(i)}>{day}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              type="time"
+              value={formData.start_time}
+              onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+              className="bg-slate-950/50 border-white/10"
+            />
+            <Input
+              type="time"
+              value={formData.end_time}
+              onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+              className="bg-slate-950/50 border-white/10"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="btn-primary">
+              <Save className="w-4 h-4 mr-2" /> Save
+            </Button>
+            <Button variant="ghost" onClick={() => setIsAddingNew(false)} className="text-slate-400">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {DAYS.map((day, dayIndex) => {
+          const dayShows = shows.filter(s => s.day_of_week === dayIndex).sort((a, b) => a.start_time.localeCompare(b.start_time));
+          if (dayShows.length === 0) return null;
+          
+          return (
+            <div key={dayIndex} className="glass-card p-4">
+              <h3 className="font-syne font-bold text-carib-sea mb-3">{day}</h3>
+              <div className="space-y-2">
+                {dayShows.map((show) => (
+                  <div key={show.id} className="flex items-center justify-between p-3 bg-slate-950/30 rounded-lg" data-testid="admin-show-card">
+                    <div>
+                      <span className="text-carib-sea font-mono text-sm">{show.start_time} - {show.end_time}</span>
+                      <h4 className="font-bold text-white">{show.title}</h4>
+                      <p className="text-slate-400 text-sm">with {show.dj_name}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => startEdit(show)} className="text-carib-sea">
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="sm" variant="ghost" className="text-red-400">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-slate-900 border-white/10">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Show?</AlertDialogTitle>
+                            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(show.id)} className="bg-red-500">Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Chat Manager Component
+function ChatManager({ password }) {
+  const [messages, setMessages] = useState([]);
+
+  const fetchMessages = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/chat/messages?limit=100`);
+      setMessages(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch messages");
+    }
+  }, []);
+
+  useEffect(() => { fetchMessages(); }, [fetchMessages]);
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/chat/${id}?password=${password}`);
+      toast.success("Message deleted");
+      fetchMessages();
+    } catch (e) {
+      toast.error("Failed to delete message");
+    }
+  };
+
+  const handleClearAll = async () => {
+    try {
+      await axios.delete(`${API}/admin/chat/clear/all?password=${password}`);
+      toast.success("Chat cleared");
+      fetchMessages();
+    } catch (e) {
+      toast.error("Failed to clear chat");
+    }
+  };
+
+  const formatTime = (dateStr) => {
+    const date = new Date(dateStr);
+    return date.toLocaleString();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne text-2xl font-bold text-white">Chat Moderation</h2>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" className="bg-red-500/20 text-red-400 hover:bg-red-500/30">
+              <Trash2 className="w-4 h-4 mr-2" /> Clear All
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="bg-slate-900 border-white/10">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Clear all messages?</AlertDialogTitle>
+              <AlertDialogDescription>This will delete all chat messages. This action cannot be undone.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleClearAll} className="bg-red-500">Clear All</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+
+      <div className="glass-card p-4">
+        <p className="text-slate-400 mb-4">{messages.length} messages</p>
+        <div className="space-y-2 max-h-[600px] overflow-y-auto">
+          {messages.map((msg) => (
+            <div key={msg.id} className="flex items-start justify-between p-3 bg-slate-950/30 rounded-lg" data-testid="admin-chat-message">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-carib-sea font-semibold">{msg.username}</span>
+                  <span className="text-slate-500 text-xs">{formatTime(msg.created_at)}</span>
+                </div>
+                <p className="text-white mt-1">{msg.message}</p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => handleDelete(msg.id)} className="text-red-400 shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+          ))}
+          {messages.length === 0 && (
+            <p className="text-center text-slate-500 py-8">No messages</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
