@@ -884,6 +884,16 @@ function App() {
                         <AboutPage />
                       </React.Suspense>
                     } />
+                    <Route path="/privacy" element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <PrivacyPolicyPage />
+                      </React.Suspense>
+                    } />
+                    <Route path="/terms" element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <TermsPage />
+                      </React.Suspense>
+                    } />
                   </Routes>
                   <AudioPlayer {...playerProps} />
                 </>
