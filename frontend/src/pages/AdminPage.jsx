@@ -578,7 +578,40 @@ function ChatManager({ password }) {
             <AlertDialogHeader>
               <AlertDialogTitle>Clear all messages?</AlertDialogTitle>
               <AlertDialogDescription>This will delete all chat messages. This action cannot be undone.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleClearAll} className="bg-red-500">Clear All</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
 
+      <div className="glass-card p-4">
+        <p className="text-slate-400 mb-4">{messages.length} messages</p>
+        <div className="space-y-2 max-h-[600px] overflow-y-auto">
+          {messages.map((msg) => (
+            <div key={msg.id} className="flex items-start justify-between p-3 bg-slate-950/30 rounded-lg" data-testid="admin-chat-message">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-carib-sea font-semibold">{msg.username}</span>
+                  <span className="text-slate-500 text-xs">{formatTime(msg.created_at)}</span>
+                </div>
+                <p className="text-white mt-1">{msg.message}</p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => handleDelete(msg.id)} className="text-red-400 shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+          ))}
+          {messages.length === 0 && (
+            <p className="text-center text-slate-500 py-8">No messages</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Partners Manager Component
 function PartnersManager({ password }) {
