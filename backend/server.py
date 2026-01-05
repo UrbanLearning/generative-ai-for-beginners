@@ -339,6 +339,139 @@ async def websocket_chat(websocket: WebSocket):
         manager.disconnect(websocket)
 
 # =====================
+# PARTNERS ENDPOINTS
+# =====================
+
+@api_router.get("/partners", response_model=List[Partner])
+async def get_partners():
+    partners = await db.partners.find({}, {"_id": 0}).to_list(100)
+    for partner in partners:
+        if isinstance(partner.get('created_at'), str):
+            partner['created_at'] = datetime.fromisoformat(partner['created_at'])
+    return partners
+
+@api_router.get("/partners/{partner_id}", response_model=Partner)
+async def get_partner(partner_id: str):
+    partner = await db.partners.find_one({"id": partner_id}, {"_id": 0})
+    if not partner:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    return partner
+
+# =====================
+# NEWS ENDPOINTS (RSS Aggregation)
+# =====================
+
+# Caribbean news RSS feeds
+RSS_FEEDS = {
+    "jamaica-observer": {
+        "url": "https://www.jamaicaobserver.com/feed/",
+        "name": "Jamaica Observer"
+    },
+    "trinidad-express": {
+        "url": "https://trinidadexpress.com/search/?f=rss&t=article&c=news&l=50&s=start_time&sd=desc",
+        "name": "Trinidad Express"
+    },
+    "barbados-today": {
+        "url": "https://barbadostoday.bb/feed/",
+        "name": "Barbados Today"
+    },
+    "caribbean-national": {
+        "url": "https://www.caribbeannationalweekly.com/feed/",
+        "name": "Caribbean National Weekly"
+    }
+}
+
+async def fetch_rss_feed(feed_id: str, feed_info: dict) -> List[dict]:
+    """Fetch and parse RSS feed"""
+    articles = []
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(feed_info["url"], headers={
+                "User-Agent": "CaribZone News Aggregator/1.0"
+            })
+            if response.status_code == 200:
+                import xml.etree.ElementTree as ET
+                root = ET.fromstring(response.text)
+                
+                # Handle different RSS formats
+                items = root.findall('.//item') or root.findall('.//{http://www.w3.org/2005/Atom}entry')
+                
+                for item in items[:10]:  # Limit to 10 articles per source
+                    # Try different tag names for compatibility
+                    title = item.findtext('title') or item.findtext('{http://www.w3.org/2005/Atom}title') or ""
+                    link = item.findtext('link') or ""
+                    if not link:
+                        link_elem = item.find('{http://www.w3.org/2005/Atom}link')
+                        if link_elem is not None:
+                            link = link_elem.get('href', '')
+                    
+                    description = item.findtext('description') or item.findtext('{http://www.w3.org/2005/Atom}summary') or ""
+                    pub_date = item.findtext('pubDate') or item.findtext('{http://www.w3.org/2005/Atom}published') or ""
+                    
+                    # Try to get image from media:content or enclosure
+                    image_url = None
+                    media_content = item.find('{http://search.yahoo.com/mrss/}content')
+                    if media_content is not None:
+                        image_url = media_content.get('url')
+                    if not image_url:
+                        enclosure = item.find('enclosure')
+                        if enclosure is not None and 'image' in enclosure.get('type', ''):
+                            image_url = enclosure.get('url')
+                    
+                    # Clean description (remove HTML tags)
+                    import re
+                    if description:
+                        description = re.sub('<[^<]+?>', '', description)
+                        description = description[:300] + "..." if len(description) > 300 else description
+                    
+                    if title and link:
+                        articles.append({
+                            "title": title.strip(),
+                            "description": description.strip() if description else None,
+                            "link": link.strip(),
+                            "image_url": image_url,
+                            "source": feed_info["name"],
+                            "published_at": pub_date
+                        })
+    except Exception as e:
+        logger.error(f"Error fetching RSS feed {feed_id}: {e}")
+    
+    return articles
+
+@api_router.get("/news", response_model=List[NewsArticle])
+async def get_news(source: Optional[str] = None):
+    """Get aggregated Caribbean news from multiple RSS feeds"""
+    all_articles = []
+    
+    if source and source in RSS_FEEDS:
+        # Fetch from specific source
+        articles = await fetch_rss_feed(source, RSS_FEEDS[source])
+        all_articles.extend(articles)
+    else:
+        # Fetch from all sources concurrently
+        import asyncio
+        tasks = [fetch_rss_feed(feed_id, feed_info) for feed_id, feed_info in RSS_FEEDS.items()]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        for result in results:
+            if isinstance(result, list):
+                all_articles.extend(result)
+    
+    # Sort by published date (newest first) if available
+    def get_date(article):
+        try:
+            from email.utils import parsedate_to_datetime
+            if article.get('published_at'):
+                return parsedate_to_datetime(article['published_at'])
+        except:
+            pass
+        return datetime.min.replace(tzinfo=timezone.utc)
+    
+    all_articles.sort(key=get_date, reverse=True)
+    
+    return all_articles[:30]  # Return top 30 articles
+
+# =====================
 # ADMIN ENDPOINTS
 # =====================
 
