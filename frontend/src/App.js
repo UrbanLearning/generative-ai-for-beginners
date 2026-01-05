@@ -167,20 +167,13 @@ const AudioPlayerContext = ({ children }) => {
     setIsMuted(!isMuted);
   };
 
-  const handleAudioRef = (element) => {
-    audioRef.current = element;
-    if (element) {
-      element.volume = volume;
-    }
-  };
-
   return (
     <>
       <audio 
         ref={handleAudioRef}
         preload="none"
       />
-      {children({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading })}
+      {children({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading, isReconnecting })}
     </>
   );
 };
