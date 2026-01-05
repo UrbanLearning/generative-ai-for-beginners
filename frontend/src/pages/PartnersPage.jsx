@@ -101,15 +101,18 @@ export default function PartnersPage() {
 
         {/* Become a Partner CTA */}
         <div className="mt-16 glass-card p-8 text-center">
-          <h2 className="font-syne text-2xl font-bold text-white mb-2">Become a Partner</h2>
-          <p className="text-slate-400 mb-6 max-w-xl mx-auto">
-            Are you a Caribbean radio station or media outlet? Join our network and reach a global audience of Caribbean music lovers.
+          <h2 className="font-syne text-2xl font-bold text-white mb-2">Partner With Us</h2>
+          <p className="text-slate-400 mb-4 max-w-2xl mx-auto">
+            We are looking to partner with your station! Let us help you get a piece of the radio advertising pie.
+          </p>
+          <p className="text-slate-300 mb-6">
+            <span className="text-carib-sea font-semibold">Contact:</span> Patrick Buddington
           </p>
           <a 
-            href="mailto:partners@caribzone.com" 
+            href="mailto:Pbuddington@imcmedia360.com" 
             className="btn-primary inline-flex items-center"
           >
-            Contact Us to Partner
+            Pbuddington@imcmedia360.com
           </a>
         </div>
       </div>
