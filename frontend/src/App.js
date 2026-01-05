@@ -22,6 +22,7 @@ const AudioPlayerContext = ({ children }) => {
   const [volume, setVolume] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
   const [nowPlaying, setNowPlaying] = useState({
     title: "CaribZone Live Radio",
     artist: "Various Artists",
@@ -30,6 +31,9 @@ const AudioPlayerContext = ({ children }) => {
     listeners: 0
   });
   const audioRef = useRef(null);
+  const reconnectAttempts = useRef(0);
+  const maxReconnectAttempts = 5;
+  const shouldReconnect = useRef(false);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -52,26 +56,107 @@ const AudioPlayerContext = ({ children }) => {
     return () => clearInterval(interval);
   }, [fetchNowPlaying]);
 
+  // Auto-reconnect function
+  const attemptReconnect = useCallback(async () => {
+    if (!shouldReconnect.current || reconnectAttempts.current >= maxReconnectAttempts) {
+      if (reconnectAttempts.current >= maxReconnectAttempts) {
+        toast.error("Stream connection lost. Click play to reconnect.");
+        setIsPlaying(false);
+        setIsReconnecting(false);
+        shouldReconnect.current = false;
+      }
+      return;
+    }
+
+    reconnectAttempts.current += 1;
+    setIsReconnecting(true);
+    console.log(`Reconnect attempt ${reconnectAttempts.current}/${maxReconnectAttempts}`);
+
+    try {
+      if (audioRef.current) {
+        audioRef.current.src = STREAM_URL + "?reconnect=" + Date.now();
+        audioRef.current.load();
+        await audioRef.current.play();
+        reconnectAttempts.current = 0;
+        setIsReconnecting(false);
+        toast.success("Stream reconnected!");
+      }
+    } catch (e) {
+      console.error("Reconnect failed:", e);
+      // Try again after a delay
+      setTimeout(attemptReconnect, 2000 * reconnectAttempts.current);
+    }
+  }, []);
+
+  // Setup audio event listeners for auto-reconnect
+  const handleAudioRef = useCallback((element) => {
+    audioRef.current = element;
+    if (element) {
+      element.volume = volume;
+      
+      // Handle stream errors
+      element.onerror = (e) => {
+        console.error("Audio error:", e);
+        if (shouldReconnect.current) {
+          attemptReconnect();
+        }
+      };
+
+      // Handle stream stall (buffering too long)
+      element.onstalled = () => {
+        console.log("Stream stalled, attempting recovery...");
+        if (shouldReconnect.current && !isReconnecting) {
+          attemptReconnect();
+        }
+      };
+
+      // Handle playback ended unexpectedly
+      element.onended = () => {
+        console.log("Stream ended unexpectedly");
+        if (shouldReconnect.current) {
+          attemptReconnect();
+        }
+      };
+
+      // Handle waiting for data
+      element.onwaiting = () => {
+        console.log("Waiting for stream data...");
+      };
+
+      // Handle playback started
+      element.onplaying = () => {
+        setIsReconnecting(false);
+        reconnectAttempts.current = 0;
+      };
+    }
+  }, [volume, attemptReconnect, isReconnecting]);
+
   const togglePlay = async () => {
     if (!audioRef.current) return;
     
     if (isPlaying) {
+      shouldReconnect.current = false;
       audioRef.current.pause();
       audioRef.current.src = "";
       setIsPlaying(false);
+      setIsReconnecting(false);
+      reconnectAttempts.current = 0;
     } else {
       setIsLoading(true);
       try {
-        // Reload the stream each time to get fresh connection
-        audioRef.current.src = STREAM_URL + "?nocache=" + Date.now();
+        // Fresh connection with cache busting
+        audioRef.current.src = STREAM_URL + "?t=" + Date.now();
         audioRef.current.load();
         await audioRef.current.play();
         setIsPlaying(true);
+        shouldReconnect.current = true;
+        reconnectAttempts.current = 0;
         toast.success("Now streaming CaribZone Radio!");
       } catch (e) {
         console.error("Playback failed:", e);
         toast.error("Playback failed. Click play to try again.");
         setIsPlaying(false);
+        shouldReconnect.current = false;
       } finally {
         setIsLoading(false);
       }
