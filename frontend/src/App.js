@@ -16,6 +16,39 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 const STREAM_URL = `${BACKEND_URL}/api/stream/audio`;
 
+// Register Service Worker for PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js')
+      .then((registration) => {
+        console.log('ServiceWorker registered:', registration.scope);
+      })
+      .catch((error) => {
+        console.log('ServiceWorker registration failed:', error);
+      });
+  });
+}
+
+// Media Session API helper
+const updateMediaSession = (nowPlaying, isPlaying, onPlay, onPause) => {
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: nowPlaying.show_name || 'CaribZone Radio',
+      artist: nowPlaying.dj_name || 'CaribZone DJ',
+      album: 'Caribbean Vibes 24/7',
+      artwork: [
+        { src: 'https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/00dg549b_CaribZone%20Logo.png', sizes: '512x512', type: 'image/png' }
+      ]
+    });
+
+    navigator.mediaSession.setActionHandler('play', onPlay);
+    navigator.mediaSession.setActionHandler('pause', onPause);
+    navigator.mediaSession.setActionHandler('stop', onPause);
+    
+    navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+  }
+};
+
 // Audio Context for player
 const AudioPlayerContext = ({ children }) => {
   const [isPlaying, setIsPlaying] = useState(false);
