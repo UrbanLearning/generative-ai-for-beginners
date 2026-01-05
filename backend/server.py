@@ -117,24 +117,54 @@ STREAM_URL = "http://64.150.176.42:8006/Live"
 
 @api_router.get("/stream/audio")
 async def stream_audio():
-    """Proxy the audio stream to avoid mixed content issues"""
+    """Proxy the audio stream to avoid mixed content issues with improved reliability"""
+    
     async def audio_generator():
-        async with httpx.AsyncClient(timeout=None) as client:
-            async with client.stream("GET", STREAM_URL, headers={
-                "User-Agent": "CaribZone/1.0",
-                "Icy-MetaData": "1"
-            }) as response:
-                async for chunk in response.aiter_bytes(chunk_size=4096):
-                    yield chunk
+        # Configure httpx with longer timeouts and keep-alive
+        timeout = httpx.Timeout(
+            connect=10.0,      # Connection timeout
+            read=None,         # No read timeout for streaming
+            write=10.0,
+            pool=10.0
+        )
+        limits = httpx.Limits(
+            max_keepalive_connections=5,
+            max_connections=10,
+            keepalive_expiry=None  # Keep connections alive indefinitely
+        )
+        
+        async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
+            try:
+                async with client.stream(
+                    "GET", 
+                    STREAM_URL, 
+                    headers={
+                        "User-Agent": "CaribZone/1.0",
+                        "Icy-MetaData": "0",  # Don't request metadata to reduce overhead
+                        "Connection": "keep-alive",
+                    }
+                ) as response:
+                    # Use larger chunks for smoother streaming
+                    async for chunk in response.aiter_bytes(chunk_size=8192):
+                        yield chunk
+            except httpx.ReadError as e:
+                logger.error(f"Stream read error: {e}")
+            except httpx.ConnectError as e:
+                logger.error(f"Stream connection error: {e}")
+            except Exception as e:
+                logger.error(f"Stream error: {e}")
     
     return StreamingResponse(
         audio_generator(),
         media_type="audio/mpeg",
         headers={
-            "Cache-Control": "no-cache, no-store",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
             "Pragma": "no-cache",
-            "Accept-Ranges": "bytes",
-            "Connection": "keep-alive"
+            "Expires": "0",
+            "Accept-Ranges": "none",
+            "Connection": "keep-alive",
+            "Transfer-Encoding": "chunked",
+            "X-Content-Type-Options": "nosniff",
         }
     )
 
