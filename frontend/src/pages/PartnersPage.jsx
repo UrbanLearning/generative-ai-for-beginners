@@ -105,15 +105,23 @@ export default function PartnersPage() {
           <p className="text-slate-400 mb-4 max-w-2xl mx-auto">
             We are looking to partner with your station! Let us help you get a piece of the radio advertising pie.
           </p>
-          <p className="text-slate-300 mb-6">
+          <p className="text-slate-300 mb-4">
             <span className="text-carib-sea font-semibold">Contact:</span> Patrick Buddington
           </p>
-          <a 
-            href="mailto:Pbuddington@imcmedia360.com" 
-            className="btn-primary inline-flex items-center"
-          >
-            Pbuddington@imcmedia360.com
-          </a>
+          <div className="flex flex-col items-center gap-3">
+            <a 
+              href="tel:+19174177952" 
+              className="btn-secondary inline-flex items-center"
+            >
+              (917) 417-7952
+            </a>
+            <a 
+              href="mailto:Pbuddington@imcmedia360.com" 
+              className="btn-primary inline-flex items-center"
+            >
+              Pbuddington@imcmedia360.com
+            </a>
+          </div>
         </div>
       </div>
     </div>
