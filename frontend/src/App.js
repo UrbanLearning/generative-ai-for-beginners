@@ -223,7 +223,7 @@ const Navigation = () => {
 };
 
 // Fixed Audio Player Component
-const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading }) => {
+const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggleMute, nowPlaying, isLoading, isReconnecting }) => {
   const shareUrl = encodeURIComponent(window.location.href);
   const shareText = encodeURIComponent(`🎵 Listening to ${nowPlaying.show_name} on CaribZone Radio! Tune in now!`);
 
@@ -239,18 +239,22 @@ const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggle
           {/* Now Playing Info */}
           <div className="flex items-center gap-4 flex-1 min-w-0">
             <div className="relative">
-              <div className={`w-14 h-14 rounded-xl bg-gradient-to-br from-carib-sea to-carib-sunset flex items-center justify-center ${isPlaying ? 'animate-pulse-glow' : ''}`}>
+              <div className={`w-14 h-14 rounded-xl bg-gradient-to-br from-carib-sea to-carib-sunset flex items-center justify-center ${isPlaying && !isReconnecting ? 'animate-pulse-glow' : ''}`}>
                 <Radio className="w-6 h-6 text-white" />
               </div>
-              {isPlaying && (
+              {isPlaying && !isReconnecting && (
                 <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full live-indicator" />
+              )}
+              {isReconnecting && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-500 rounded-full animate-pulse" />
               )}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                {isPlaying && <span className="label-uppercase text-red-400 live-indicator">LIVE</span>}
+                {isPlaying && !isReconnecting && <span className="label-uppercase text-red-400 live-indicator">LIVE</span>}
                 {isLoading && <span className="label-uppercase text-carib-sea">CONNECTING...</span>}
-                <AudioVisualizer isPlaying={isPlaying} />
+                {isReconnecting && <span className="label-uppercase text-yellow-400 animate-pulse">RECONNECTING...</span>}
+                <AudioVisualizer isPlaying={isPlaying && !isReconnecting} />
               </div>
               <h4 className="font-syne font-bold text-white truncate">{nowPlaying.show_name}</h4>
               <p className="text-sm text-slate-400 truncate">with {nowPlaying.dj_name}</p>
@@ -266,7 +270,7 @@ const AudioPlayer = ({ isPlaying, togglePlay, volume, setVolume, isMuted, toggle
               data-testid="play-pause-btn"
               aria-label={isPlaying ? "Pause" : "Play"}
             >
-              {isLoading ? (
+              {isLoading || isReconnecting ? (
                 <div className="w-6 h-6 border-2 border-black border-t-transparent rounded-full animate-spin" />
               ) : isPlaying ? (
                 <Pause className="w-6 h-6" />
