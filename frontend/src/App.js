@@ -242,11 +242,11 @@ const Navigation = () => {
     <nav className="sticky top-0 z-40 bg-carib-night/80 backdrop-blur-xl border-b border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-2">
+          <NavLink to="/" className="flex items-center gap-2">
             <Radio className="w-8 h-8 text-carib-sea" />
             <span className="font-syne font-bold text-xl text-white">CaribZone</span>
-          </div>
-          <div className="flex items-center gap-1">
+          </NavLink>
+          <div className="flex items-center gap-1 overflow-x-auto">
             <NavLink to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`} data-testid="nav-home">
               <Radio className="w-4 h-4 inline mr-1" /> Live
             </NavLink>
@@ -255,6 +255,15 @@ const Navigation = () => {
             </NavLink>
             <NavLink to="/djs" className={`nav-link ${location.pathname === '/djs' ? 'active' : ''}`} data-testid="nav-djs">
               <Users className="w-4 h-4 inline mr-1" /> DJs
+            </NavLink>
+            <NavLink to="/news" className={`nav-link ${location.pathname === '/news' ? 'active' : ''}`} data-testid="nav-news">
+              <Newspaper className="w-4 h-4 inline mr-1" /> News
+            </NavLink>
+            <NavLink to="/partners" className={`nav-link ${location.pathname === '/partners' ? 'active' : ''}`} data-testid="nav-partners">
+              <Handshake className="w-4 h-4 inline mr-1" /> Partners
+            </NavLink>
+            <NavLink to="/about" className={`nav-link ${location.pathname === '/about' ? 'active' : ''}`} data-testid="nav-about">
+              <Info className="w-4 h-4 inline mr-1" /> About
             </NavLink>
           </div>
         </div>
