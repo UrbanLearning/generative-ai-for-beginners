@@ -40,6 +40,10 @@ Build me a streaming App, CaribZone, to allow listeners to listen to Audio Conte
   - URL: https://youtube.com/live/UZWS1PYz-ls
   - Embedded directly on homepage for seamless viewing
   - Shows live DJ sets when broadcasting
+- ✅ **Upcoming Live Streams Section** - Shows scheduled streams on homepage (January 6, 2026)
+  - Displays next 3 upcoming streams
+  - Shows date, time, DJ name, and Featured badge
+  - Auto-updates from admin-managed schedule
 
 ### Content Pages
 - ✅ Home page with hero section, stats, live chat
