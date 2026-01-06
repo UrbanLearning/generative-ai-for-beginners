@@ -805,3 +805,297 @@ function PartnersManager({ password }) {
     </div>
   );
 }
+
+// Live Streams Manager Component
+function LiveStreamsManager({ password }) {
+  const [streams, setStreams] = useState([]);
+  const [editingStream, setEditingStream] = useState(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "", description: "", dj_name: "", scheduled_date: "", scheduled_time: "", 
+    duration_minutes: 60, thumbnail_url: "", youtube_url: "", is_featured: false
+  });
+
+  const fetchStreams = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/admin/livestreams?password=${password}`);
+      setStreams(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch live streams");
+    }
+  }, [password]);
+
+  useEffect(() => { fetchStreams(); }, [fetchStreams]);
+
+  const handleSave = async () => {
+    if (!formData.title || !formData.scheduled_date || !formData.scheduled_time) {
+      toast.error("Title, date, and time are required");
+      return;
+    }
+    
+    try {
+      if (editingStream) {
+        await axios.put(`${API}/admin/livestreams/${editingStream.id}?password=${password}`, formData);
+        toast.success("Live stream updated");
+      } else {
+        await axios.post(`${API}/admin/livestreams?password=${password}`, formData);
+        toast.success("Live stream created");
+      }
+      fetchStreams();
+      setEditingStream(null);
+      setIsAddingNew(false);
+      setFormData({
+        title: "", description: "", dj_name: "", scheduled_date: "", scheduled_time: "", 
+        duration_minutes: 60, thumbnail_url: "", youtube_url: "", is_featured: false
+      });
+    } catch (e) {
+      toast.error("Failed to save live stream");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/livestreams/${id}?password=${password}`);
+      toast.success("Live stream deleted");
+      fetchStreams();
+    } catch (e) {
+      toast.error("Failed to delete live stream");
+    }
+  };
+
+  const startEdit = (stream) => {
+    setEditingStream(stream);
+    setFormData({
+      title: stream.title || "",
+      description: stream.description || "",
+      dj_name: stream.dj_name || "",
+      scheduled_date: stream.scheduled_date || "",
+      scheduled_time: stream.scheduled_time || "",
+      duration_minutes: stream.duration_minutes || 60,
+      thumbnail_url: stream.thumbnail_url || "",
+      youtube_url: stream.youtube_url || "",
+      is_featured: stream.is_featured || false
+    });
+    setIsAddingNew(true);
+  };
+
+  const startNew = () => {
+    setEditingStream(null);
+    // Set default date to today
+    const today = new Date().toISOString().split('T')[0];
+    setFormData({
+      title: "", description: "", dj_name: "", scheduled_date: today, scheduled_time: "18:00", 
+      duration_minutes: 60, thumbnail_url: "", youtube_url: "", is_featured: false
+    });
+    setIsAddingNew(true);
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr + 'T00:00:00');
+    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const formatTime = (timeStr) => {
+    if (!timeStr) return '';
+    const [hours, minutes] = timeStr.split(':');
+    const date = new Date();
+    date.setHours(parseInt(hours), parseInt(minutes));
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
+
+  const isPast = (dateStr, timeStr) => {
+    const streamDate = new Date(`${dateStr}T${timeStr}`);
+    return streamDate < new Date();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne text-2xl font-bold text-white">Manage Live Streams</h2>
+        <Button onClick={startNew} className="btn-primary" data-testid="add-livestream-btn">
+          <Plus className="w-4 h-4 mr-2" /> Schedule Stream
+        </Button>
+      </div>
+
+      {isAddingNew && (
+        <div className="glass-card p-6 space-y-4">
+          <h3 className="font-syne font-bold text-white">{editingStream ? 'Edit Stream' : 'Schedule New Stream'}</h3>
+          <Input
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            placeholder="Stream Title *"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Textarea
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Description (optional)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.dj_name}
+            onChange={(e) => setFormData({ ...formData, dj_name: e.target.value })}
+            placeholder="DJ/Host Name (optional)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm text-slate-400 mb-1 block">Date *</label>
+              <Input
+                type="date"
+                value={formData.scheduled_date}
+                onChange={(e) => setFormData({ ...formData, scheduled_date: e.target.value })}
+                className="bg-slate-950/50 border-white/10"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-slate-400 mb-1 block">Time *</label>
+              <Input
+                type="time"
+                value={formData.scheduled_time}
+                onChange={(e) => setFormData({ ...formData, scheduled_time: e.target.value })}
+                className="bg-slate-950/50 border-white/10"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-sm text-slate-400 mb-1 block">Duration (minutes)</label>
+            <Input
+              type="number"
+              value={formData.duration_minutes}
+              onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 60 })}
+              placeholder="60"
+              className="bg-slate-950/50 border-white/10 w-32"
+            />
+          </div>
+          <Input
+            value={formData.youtube_url}
+            onChange={(e) => setFormData({ ...formData, youtube_url: e.target.value })}
+            placeholder="YouTube Live URL (optional)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.thumbnail_url}
+            onChange={(e) => setFormData({ ...formData, thumbnail_url: e.target.value })}
+            placeholder="Thumbnail Image URL (optional)"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.is_featured}
+              onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+              className="w-4 h-4 rounded bg-slate-950/50 border-white/10"
+            />
+            Mark as Featured Stream
+          </label>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="btn-primary">
+              <Save className="w-4 h-4 mr-2" /> Save
+            </Button>
+            <Button variant="ghost" onClick={() => setIsAddingNew(false)} className="text-slate-400">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {/* Upcoming Streams */}
+        <h3 className="font-syne font-bold text-carib-sea">Upcoming Streams</h3>
+        <div className="space-y-2">
+          {streams.filter(s => !isPast(s.scheduled_date, s.scheduled_time)).map((stream) => (
+            <div key={stream.id} className="flex items-center justify-between p-4 glass-card" data-testid="admin-livestream-card">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-carib-sea/20 to-carib-sunset/20 flex items-center justify-center">
+                  <Video className="w-6 h-6 text-carib-sea" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-white">{stream.title}</h4>
+                    {stream.is_featured && (
+                      <span className="px-2 py-0.5 bg-carib-sunset/20 text-carib-sunset text-xs font-semibold rounded-full">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-slate-400 text-sm">
+                    {formatDate(stream.scheduled_date)} at {formatTime(stream.scheduled_time)}
+                    {stream.dj_name && ` • with ${stream.dj_name}`}
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="ghost" onClick={() => startEdit(stream)} className="text-carib-sea">
+                  <Edit className="w-4 h-4" />
+                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="sm" variant="ghost" className="text-red-400">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="bg-slate-900 border-white/10">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Stream?</AlertDialogTitle>
+                      <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => handleDelete(stream.id)} className="bg-red-500">Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
+          ))}
+          {streams.filter(s => !isPast(s.scheduled_date, s.scheduled_time)).length === 0 && (
+            <p className="text-slate-500 text-center py-4">No upcoming streams scheduled</p>
+          )}
+        </div>
+
+        {/* Past Streams */}
+        {streams.filter(s => isPast(s.scheduled_date, s.scheduled_time)).length > 0 && (
+          <>
+            <h3 className="font-syne font-bold text-slate-500 mt-8">Past Streams</h3>
+            <div className="space-y-2 opacity-60">
+              {streams.filter(s => isPast(s.scheduled_date, s.scheduled_time)).slice(0, 5).map((stream) => (
+                <div key={stream.id} className="flex items-center justify-between p-4 glass-card">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center">
+                      <Video className="w-6 h-6 text-slate-500" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-slate-400">{stream.title}</h4>
+                      <p className="text-slate-500 text-sm">
+                        {formatDate(stream.scheduled_date)} at {formatTime(stream.scheduled_time)}
+                      </p>
+                    </div>
+                  </div>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="sm" variant="ghost" className="text-red-400">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="bg-slate-900 border-white/10">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Stream?</AlertDialogTitle>
+                        <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDelete(stream.id)} className="bg-red-500">Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
