@@ -273,6 +273,11 @@ const AudioVisualizer = ({ isPlaying }) => {
 const Navigation = () => {
   const location = useLocation();
   
+  // Track page views on route change
+  useEffect(() => {
+    trackPageView(location.pathname);
+  }, [location.pathname]);
+  
   return (
     <nav className="sticky top-0 z-40 bg-carib-night/80 backdrop-blur-xl border-b border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
