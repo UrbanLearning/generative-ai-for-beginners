@@ -36,10 +36,10 @@ Build me a streaming App, CaribZone, to allow listeners to listen to Audio Conte
 - ✅ Persistent bottom audio player with play/pause, volume, mute controls
 - ✅ Auto-reconnect logic for dropped streams
 - ✅ Media Session API for lock-screen controls (mobile)
-- ✅ **Mixcloud Live Video Embed** - DJ video stream on homepage (January 6, 2026)
-  - URL: https://www.mixcloud.com/live/CaribZone/
+- ✅ **YouTube Live Video Embed** - DJ video stream on homepage (January 6, 2026)
+  - URL: https://youtube.com/live/UZWS1PYz-ls
+  - Embedded directly on homepage for seamless viewing
   - Shows live DJ sets when broadcasting
-  - Fallback display when offline
 
 ### Content Pages
 - ✅ Home page with hero section, stats, live chat
