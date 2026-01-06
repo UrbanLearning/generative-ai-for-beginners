@@ -590,6 +590,108 @@ const ChatSection = () => {
   );
 };
 
+// Upcoming Live Streams Section
+const UpcomingStreamsSection = () => {
+  const [streams, setStreams] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStreams = async () => {
+      try {
+        const res = await axios.get(`${API}/livestreams/upcoming?limit=3`);
+        setStreams(res.data);
+      } catch (e) {
+        console.error("Error fetching upcoming streams:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStreams();
+  }, []);
+
+  const formatDate = (dateStr) => {
+    const date = new Date(dateStr + 'T00:00:00');
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+
+  const formatTime = (timeStr) => {
+    const [hours, minutes] = timeStr.split(':');
+    const date = new Date();
+    date.setHours(parseInt(hours), parseInt(minutes));
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
+
+  if (loading) {
+    return (
+      <div className="glass-card p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Calendar className="w-5 h-5 text-carib-sea" />
+          <h3 className="font-syne font-bold text-lg text-white">Upcoming Live Streams</h3>
+        </div>
+        <div className="animate-pulse space-y-3">
+          <div className="h-16 bg-slate-800/50 rounded-lg" />
+          <div className="h-16 bg-slate-800/50 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
+  if (streams.length === 0) {
+    return (
+      <div className="glass-card p-6" data-testid="upcoming-streams-empty">
+        <div className="flex items-center gap-2 mb-4">
+          <Calendar className="w-5 h-5 text-carib-sea" />
+          <h3 className="font-syne font-bold text-lg text-white">Upcoming Live Streams</h3>
+        </div>
+        <p className="text-slate-500 text-sm text-center py-4">No upcoming streams scheduled. Check back soon!</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="glass-card p-6" data-testid="upcoming-streams-section">
+      <div className="flex items-center gap-2 mb-4">
+        <Calendar className="w-5 h-5 text-carib-sea" />
+        <h3 className="font-syne font-bold text-lg text-white">Upcoming Live Streams</h3>
+      </div>
+      <div className="space-y-3">
+        {streams.map((stream) => (
+          <div 
+            key={stream.id} 
+            className="flex items-center gap-4 p-3 bg-slate-950/50 rounded-lg hover:bg-slate-950/70 transition-colors"
+            data-testid="upcoming-stream-item"
+          >
+            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-carib-sea/20 to-carib-sunset/20 flex items-center justify-center flex-shrink-0">
+              <Play className="w-5 h-5 text-carib-sea" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-semibold text-white truncate">{stream.title}</h4>
+              <div className="flex items-center gap-2 text-sm text-slate-400">
+                {stream.dj_name && <span>with {stream.dj_name}</span>}
+                {stream.dj_name && <span>•</span>}
+                <span>{formatDate(stream.scheduled_date)}</span>
+                <span>•</span>
+                <span>{formatTime(stream.scheduled_time)}</span>
+              </div>
+            </div>
+            {stream.is_featured && (
+              <span className="px-2 py-1 bg-carib-sunset/20 text-carib-sunset text-xs font-semibold rounded-full flex-shrink-0">
+                Featured
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // Home Page
 const HomePage = () => {
   return (
