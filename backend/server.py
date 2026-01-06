@@ -538,6 +538,60 @@ async def get_news(source: Optional[str] = None):
     return all_articles[:30]  # Return top 30 articles
 
 # =====================
+# LIVE STREAM SCHEDULE ENDPOINTS
+# =====================
+
+@api_router.get("/livestreams", response_model=List[LiveStream])
+async def get_livestreams():
+    """Get all upcoming live streams"""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    streams = await db.livestreams.find(
+        {"scheduled_date": {"$gte": today}},
+        {"_id": 0}
+    ).sort([("scheduled_date", 1), ("scheduled_time", 1)]).to_list(50)
+    
+    for stream in streams:
+        if isinstance(stream.get('created_at'), str):
+            stream['created_at'] = datetime.fromisoformat(stream['created_at'])
+    return streams
+
+@api_router.get("/livestreams/upcoming", response_model=List[LiveStream])
+async def get_upcoming_livestreams(limit: int = 5):
+    """Get upcoming live streams for display on homepage"""
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
+    current_time = now.strftime("%H:%M")
+    
+    # Get streams that are today (but haven't started) or in the future
+    streams = await db.livestreams.find(
+        {
+            "$or": [
+                {"scheduled_date": {"$gt": today}},
+                {
+                    "scheduled_date": today,
+                    "scheduled_time": {"$gte": current_time}
+                }
+            ]
+        },
+        {"_id": 0}
+    ).sort([("scheduled_date", 1), ("scheduled_time", 1)]).to_list(limit)
+    
+    for stream in streams:
+        if isinstance(stream.get('created_at'), str):
+            stream['created_at'] = datetime.fromisoformat(stream['created_at'])
+    return streams
+
+@api_router.get("/livestreams/{stream_id}", response_model=LiveStream)
+async def get_livestream(stream_id: str):
+    """Get a specific live stream"""
+    stream = await db.livestreams.find_one({"id": stream_id}, {"_id": 0})
+    if not stream:
+        raise HTTPException(status_code=404, detail="Live stream not found")
+    if isinstance(stream.get('created_at'), str):
+        stream['created_at'] = datetime.fromisoformat(stream['created_at'])
+    return stream
+
+# =====================
 # ANALYTICS ENDPOINTS
 # =====================
 
