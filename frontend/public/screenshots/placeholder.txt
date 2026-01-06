@@ -1,4 +1,4 @@
 Screenshots need to be captured from the deployed site.
 Use these URLs to capture:
-- Wide: https://caribzone-stream.preview.emergentagent.com (1920x1080)
-- Mobile: https://caribzone-stream.preview.emergentagent.com (390x844)
+- Wide: https://caribzone-radio.preview.emergentagent.com (1920x1080)
+- Mobile: https://caribzone-radio.preview.emergentagent.com (390x844)
