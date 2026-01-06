@@ -129,8 +129,11 @@ export default function AdminPage() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Tabs defaultValue="djs" className="w-full">
-          <TabsList className="bg-slate-900/50 border border-white/5 p-1 rounded-xl mb-8">
+        <Tabs defaultValue="analytics" className="w-full">
+          <TabsList className="bg-slate-900/50 border border-white/5 p-1 rounded-xl mb-8 flex-wrap">
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
+              <BarChart3 className="w-4 h-4 mr-2" /> Analytics
+            </TabsTrigger>
             <TabsTrigger value="djs" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
               <Users className="w-4 h-4 mr-2" /> DJs
             </TabsTrigger>
@@ -144,6 +147,10 @@ export default function AdminPage() {
               <Handshake className="w-4 h-4 mr-2" /> Partners
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="analytics">
+            <AnalyticsPanel password={adminPassword} />
+          </TabsContent>
 
           <TabsContent value="djs">
             <DJsManager password={adminPassword} />
