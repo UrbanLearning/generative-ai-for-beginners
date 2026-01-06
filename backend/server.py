@@ -148,6 +148,34 @@ class NewsArticle(BaseModel):
     source: str
     published_at: Optional[str] = None
 
+# Analytics models
+class PageView(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    page: str
+    visitor_id: str
+    ip_hash: str
+    user_agent: str
+    referrer: Optional[str] = None
+    country: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AnalyticsEvent(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    event_type: str  # play, pause, share, chat_join, etc.
+    visitor_id: str
+    metadata: dict = {}
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class TrackPageView(BaseModel):
+    page: str
+    visitor_id: str
+    referrer: Optional[str] = None
+
+class TrackEvent(BaseModel):
+    event_type: str
+    visitor_id: str
+    metadata: dict = {}
+
 # Root endpoint
 @api_router.get("/")
 async def root():
