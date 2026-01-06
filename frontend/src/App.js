@@ -16,6 +16,41 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 const STREAM_URL = `${BACKEND_URL}/api/stream/audio`;
 
+// Generate or get visitor ID
+const getVisitorId = () => {
+  let visitorId = localStorage.getItem('caribzone_visitor_id');
+  if (!visitorId) {
+    visitorId = 'v_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+    localStorage.setItem('caribzone_visitor_id', visitorId);
+  }
+  return visitorId;
+};
+
+// Analytics tracking functions
+const trackPageView = async (page) => {
+  try {
+    await axios.post(`${API}/analytics/pageview`, {
+      page,
+      visitor_id: getVisitorId(),
+      referrer: document.referrer || null
+    });
+  } catch (e) {
+    console.log('Analytics error:', e);
+  }
+};
+
+const trackEvent = async (eventType, metadata = {}) => {
+  try {
+    await axios.post(`${API}/analytics/event`, {
+      event_type: eventType,
+      visitor_id: getVisitorId(),
+      metadata
+    });
+  } catch (e) {
+    console.log('Analytics error:', e);
+  }
+};
+
 // Register Service Worker for PWA
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
