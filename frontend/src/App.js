@@ -614,21 +614,36 @@ const HomePage = () => {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Hero Image */}
-            <div className="relative rounded-2xl overflow-hidden aspect-video">
-              <img
-                src="https://images.unsplash.com/photo-1759807859616-54237daa894e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwxfHxjYXJpYmJlYW4lMjBjYXJuaXZhbCUyMHZpYnJhbnQlMjBzdHJlZXQlMjBwYXJ0eXxlbnwwfHx8fDE3Njc1NTc1Mjh8MA&ixlib=rb-4.1.0&q=85"
-                alt="Caribbean vibes"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-carib-night via-transparent to-transparent" />
-              <div className="absolute bottom-6 left-6 right-6">
-                <span className="label-uppercase text-red-400 flex items-center gap-2 mb-2">
-                  <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
-                  LIVE NOW
-                </span>
-                <h2 className="font-syne text-2xl font-bold text-white">Caribbean Vibes Radio</h2>
-                <p className="text-slate-300">Non-stop tropical sounds from the islands</p>
+            {/* Mixcloud Live Video Stream */}
+            <div className="relative rounded-2xl overflow-hidden" data-testid="live-video-section">
+              <div className="aspect-video bg-slate-900 rounded-2xl overflow-hidden">
+                <iframe
+                  src="https://www.mixcloud.com/widget/iframe/?hide_cover=1&dark=1&feed=%2Flive%2FCaribZone%2F"
+                  width="100%"
+                  height="100%"
+                  frameBorder="0"
+                  allow="autoplay; encrypted-media; fullscreen"
+                  title="CaribZone Live DJ Stream"
+                  className="w-full h-full"
+                  data-testid="mixcloud-embed"
+                />
+              </div>
+              <div className="mt-4 flex items-center justify-between">
+                <div>
+                  <span className="label-uppercase text-red-400 flex items-center gap-2 mb-1">
+                    <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
+                    LIVE DJ SET
+                  </span>
+                  <h2 className="font-syne text-xl font-bold text-white">CaribZone Live</h2>
+                </div>
+                <a 
+                  href="https://www.mixcloud.com/live/CaribZone/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-carib-sea hover:text-cyan-400 text-sm font-medium transition-colors"
+                >
+                  Watch on Mixcloud →
+                </a>
               </div>
             </div>
 
