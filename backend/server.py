@@ -176,6 +176,43 @@ class TrackEvent(BaseModel):
     visitor_id: str
     metadata: dict = {}
 
+# Live Stream Schedule models
+class LiveStream(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    description: Optional[str] = None
+    dj_name: Optional[str] = None
+    scheduled_date: str  # "YYYY-MM-DD" format
+    scheduled_time: str  # "HH:MM" format
+    duration_minutes: int = 60
+    thumbnail_url: Optional[str] = None
+    youtube_url: Optional[str] = None
+    is_featured: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class LiveStreamCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    dj_name: Optional[str] = None
+    scheduled_date: str
+    scheduled_time: str
+    duration_minutes: int = 60
+    thumbnail_url: Optional[str] = None
+    youtube_url: Optional[str] = None
+    is_featured: bool = False
+
+class LiveStreamUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    dj_name: Optional[str] = None
+    scheduled_date: Optional[str] = None
+    scheduled_time: Optional[str] = None
+    duration_minutes: Optional[int] = None
+    thumbnail_url: Optional[str] = None
+    youtube_url: Optional[str] = None
+    is_featured: Optional[bool] = None
+
 # Root endpoint
 @api_router.get("/")
 async def root():
