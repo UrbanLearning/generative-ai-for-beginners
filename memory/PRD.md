@@ -66,13 +66,19 @@ Build me a streaming App, CaribZone, to allow listeners to listen to Audio Conte
 - ✅ Shows management (CRUD)
 - ✅ Partners management (CRUD)
 - ✅ Chat moderation (delete messages, clear all)
-- ✅ **Analytics Dashboard** (NEW - January 6, 2026)
+- ✅ **Analytics Dashboard** (January 6, 2026)
   - Real-time listeners count
   - Page views and unique visitors tracking
   - Events tracking (plays, shares, etc.)
   - Daily stats with chart visualization
   - Top pages analytics
   - Time period filtering (7/30/90 days)
+- ✅ **Live Streams Scheduler** (NEW - January 6, 2026)
+  - Schedule upcoming live streams
+  - Set title, description, DJ name, date/time
+  - Mark streams as "Featured"
+  - Optional YouTube URL and thumbnail
+  - View past streams history
 
 ### Design
 - Electric Tropics / Digital Carnival aesthetic
