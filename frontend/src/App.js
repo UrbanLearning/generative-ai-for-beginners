@@ -614,51 +614,39 @@ const HomePage = () => {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Live Video Stream Section */}
+            {/* YouTube Live Video Stream */}
             <div className="relative rounded-2xl overflow-hidden" data-testid="live-video-section">
-              <a 
-                href="https://www.mixcloud.com/live/CaribZone/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="block aspect-video bg-gradient-to-br from-carib-night via-slate-900 to-carib-purple/30 rounded-2xl overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-transform"
-              >
-                {/* Background pattern */}
-                <div className="absolute inset-0 opacity-20">
-                  <div className="absolute inset-0" style={{
-                    backgroundImage: 'radial-gradient(circle at 25% 25%, rgba(6, 182, 212, 0.3) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(236, 72, 153, 0.3) 0%, transparent 50%)'
-                  }} />
-                </div>
-                
-                {/* Content */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                  <div className="w-20 h-20 rounded-full bg-carib-sea/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    <Play className="w-10 h-10 text-carib-sea fill-carib-sea" />
-                  </div>
-                  <span className="label-uppercase text-red-400 flex items-center gap-2 mb-2">
-                    <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
-                    LIVE NOW
-                  </span>
-                  <h2 className="font-syne text-2xl sm:text-3xl font-bold text-white mb-2">Watch CaribZone Live</h2>
-                  <p className="text-slate-400 mb-4 max-w-md">Click to watch our DJs spin live on Mixcloud</p>
-                  <span className="btn-primary px-6 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2 group-hover:gap-3 transition-all">
-                    Open Live Stream
-                    <span className="text-lg">→</span>
-                  </span>
-                </div>
-                
-                {/* Animated border */}
-                <div className="absolute inset-0 rounded-2xl border border-carib-sea/20 group-hover:border-carib-sea/50 transition-colors" />
-              </a>
-              
+              <div className="aspect-video bg-slate-900 rounded-2xl overflow-hidden">
+                <iframe
+                  src="https://www.youtube.com/embed/UZWS1PYz-ls?autoplay=0&rel=0&modestbranding=1"
+                  width="100%"
+                  height="100%"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  title="CaribZone Live DJ Stream"
+                  className="w-full h-full"
+                  data-testid="youtube-embed"
+                />
+              </div>
               <div className="mt-4 flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h3 className="font-syne text-lg font-bold text-white">CaribZone Live Video</h3>
+                  <span className="label-uppercase text-red-400 flex items-center gap-2 mb-1">
+                    <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
+                    LIVE DJ SET
+                  </span>
+                  <h2 className="font-syne text-xl font-bold text-white">CaribZone Live Video</h2>
                   <p className="text-slate-400 text-sm">Watch our DJs spin live from the studio</p>
                 </div>
-                <div className="flex items-center gap-2 text-slate-500 text-sm">
-                  <Radio className="w-4 h-4" />
-                  <span>Powered by Mixcloud</span>
-                </div>
+                <a 
+                  href="https://youtube.com/live/UZWS1PYz-ls" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-carib-sea hover:text-cyan-400 text-sm font-medium transition-colors flex items-center gap-1"
+                >
+                  <span>Watch on YouTube</span>
+                  <span>→</span>
+                </a>
               </div>
             </div>
 
