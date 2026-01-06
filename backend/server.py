@@ -501,6 +501,164 @@ async def get_news(source: Optional[str] = None):
     return all_articles[:30]  # Return top 30 articles
 
 # =====================
+# ANALYTICS ENDPOINTS
+# =====================
+
+def get_ip_hash(request: Request) -> str:
+    """Hash IP address for privacy"""
+    ip = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        ip = forwarded.split(",")[0].strip()
+    return hashlib.sha256(ip.encode()).hexdigest()[:16]
+
+@api_router.post("/analytics/pageview")
+async def track_pageview(data: TrackPageView, request: Request):
+    """Track a page view"""
+    ip_hash = get_ip_hash(request)
+    user_agent = request.headers.get("user-agent", "unknown")
+    
+    pageview = {
+        "id": str(uuid.uuid4()),
+        "page": data.page,
+        "visitor_id": data.visitor_id,
+        "ip_hash": ip_hash,
+        "user_agent": user_agent,
+        "referrer": data.referrer,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.pageviews.insert_one(pageview)
+    
+    # Also update daily stats
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    await db.daily_stats.update_one(
+        {"date": today},
+        {
+            "$inc": {"total_views": 1},
+            "$addToSet": {"unique_visitors": data.visitor_id, "unique_ips": ip_hash}
+        },
+        upsert=True
+    )
+    
+    return {"success": True}
+
+@api_router.post("/analytics/event")
+async def track_event(data: TrackEvent, request: Request):
+    """Track an analytics event (play, share, etc.)"""
+    event = {
+        "id": str(uuid.uuid4()),
+        "event_type": data.event_type,
+        "visitor_id": data.visitor_id,
+        "metadata": data.metadata,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.analytics_events.insert_one(event)
+    
+    # Update daily event counts
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    await db.daily_stats.update_one(
+        {"date": today},
+        {"$inc": {f"events.{data.event_type}": 1}},
+        upsert=True
+    )
+    
+    return {"success": True}
+
+@api_router.get("/admin/analytics/summary")
+async def get_analytics_summary(password: str, days: int = 30):
+    """Get analytics summary for admin dashboard"""
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Get date range
+    end_date = datetime.now(timezone.utc)
+    start_date = end_date - timedelta(days=days)
+    
+    # Get daily stats
+    daily_stats = await db.daily_stats.find({
+        "date": {"$gte": start_date.strftime("%Y-%m-%d")}
+    }, {"_id": 0}).sort("date", -1).to_list(days)
+    
+    # Calculate totals
+    total_views = 0
+    total_unique_visitors = set()
+    total_unique_ips = set()
+    events_summary = {}
+    
+    for stat in daily_stats:
+        total_views += stat.get("total_views", 0)
+        total_unique_visitors.update(stat.get("unique_visitors", []))
+        total_unique_ips.update(stat.get("unique_ips", []))
+        for event_type, count in stat.get("events", {}).items():
+            events_summary[event_type] = events_summary.get(event_type, 0) + count
+    
+    # Get today's stats
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today_stats = await db.daily_stats.find_one({"date": today}, {"_id": 0})
+    
+    # Get current listeners (websocket connections)
+    current_listeners = len(manager.active_connections)
+    
+    # Get top pages
+    pipeline = [
+        {"$match": {"timestamp": {"$gte": start_date.isoformat()}}},
+        {"$group": {"_id": "$page", "views": {"$sum": 1}}},
+        {"$sort": {"views": -1}},
+        {"$limit": 10}
+    ]
+    top_pages = await db.pageviews.aggregate(pipeline).to_list(10)
+    
+    # Get recent visitors (last 24 hours)
+    yesterday = (end_date - timedelta(days=1)).isoformat()
+    recent_visitors = await db.pageviews.count_documents({
+        "timestamp": {"$gte": yesterday}
+    })
+    
+    return {
+        "period_days": days,
+        "total_pageviews": total_views,
+        "unique_visitors": len(total_unique_visitors),
+        "unique_ips": len(total_unique_ips),
+        "current_listeners": current_listeners,
+        "today": {
+            "pageviews": today_stats.get("total_views", 0) if today_stats else 0,
+            "unique_visitors": len(today_stats.get("unique_visitors", [])) if today_stats else 0,
+            "events": today_stats.get("events", {}) if today_stats else {}
+        },
+        "events_summary": events_summary,
+        "top_pages": [{"page": p["_id"], "views": p["views"]} for p in top_pages],
+        "daily_stats": daily_stats[:14],  # Last 14 days for chart
+        "recent_visitors_24h": recent_visitors
+    }
+
+@api_router.get("/admin/analytics/realtime")
+async def get_realtime_analytics(password: str):
+    """Get real-time analytics"""
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    # Current listeners
+    current_listeners = len(manager.active_connections)
+    
+    # Last 5 minutes activity
+    five_mins_ago = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    recent_pageviews = await db.pageviews.count_documents({
+        "timestamp": {"$gte": five_mins_ago}
+    })
+    
+    recent_events = await db.analytics_events.find({
+        "timestamp": {"$gte": five_mins_ago}
+    }, {"_id": 0}).to_list(50)
+    
+    return {
+        "current_listeners": current_listeners,
+        "active_users_5min": recent_pageviews,
+        "recent_events": recent_events[-20:]  # Last 20 events
+    }
+
+# =====================
 # ADMIN ENDPOINTS
 # =====================
 
