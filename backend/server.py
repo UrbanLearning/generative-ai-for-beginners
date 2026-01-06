@@ -930,6 +930,55 @@ async def admin_delete_partner(partner_id: str, password: str):
         raise HTTPException(status_code=404, detail="Partner not found")
     return {"message": "Partner deleted"}
 
+# Admin Live Stream management
+@api_router.get("/admin/livestreams")
+async def admin_get_livestreams(password: str):
+    """Get all live streams for admin (including past)"""
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    streams = await db.livestreams.find({}, {"_id": 0}).sort([("scheduled_date", -1), ("scheduled_time", -1)]).to_list(100)
+    for stream in streams:
+        if isinstance(stream.get('created_at'), str):
+            stream['created_at'] = datetime.fromisoformat(stream['created_at'])
+    return streams
+
+@api_router.post("/admin/livestreams")
+async def admin_create_livestream(stream_input: LiveStreamCreate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    stream = LiveStream(**stream_input.model_dump())
+    doc = stream.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.livestreams.insert_one(doc)
+    return stream
+
+@api_router.put("/admin/livestreams/{stream_id}")
+async def admin_update_livestream(stream_id: str, stream_update: LiveStreamUpdate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    update_data = {k: v for k, v in stream_update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.livestreams.update_one({"id": stream_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Live stream not found")
+    
+    return {"message": "Live stream updated successfully"}
+
+@api_router.delete("/admin/livestreams/{stream_id}")
+async def admin_delete_livestream(stream_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.livestreams.delete_one({"id": stream_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Live stream not found")
+    return {"message": "Live stream deleted"}
+
 # Seed data endpoint for initial setup
 @api_router.post("/seed")
 async def seed_data():
