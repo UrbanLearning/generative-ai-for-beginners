@@ -805,15 +805,14 @@ const HomePage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero Section */}
         <div className="text-center mb-12">
-          <span className="label-uppercase text-carib-sea mb-2 block">Caribbean Vibes 24/7</span>
-          <h1 className="font-syne text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-4 flex items-center justify-center gap-4 flex-wrap">
-            Welcome to 
+          <span className="label-uppercase text-carib-sea mb-4 block">Caribbean Vibes 24/7</span>
+          <div className="flex justify-center mb-6">
             <img 
-              src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/1x0w18wu_ChatGPT%20Image%20Jan%204%2C%202026%2C%2004_13_36%20PM.png" 
-              alt="CaribZone" 
-              className="h-16 sm:h-20 lg:h-24 w-auto inline-block"
+              src="https://customer-assets.emergentagent.com/job_caribzone-radio/artifacts/0vj8y3fo_CaribZone%20Logo.png" 
+              alt="CaribZone - Connecting The Diaspora To Home" 
+              className="h-32 sm:h-40 lg:h-48 w-auto"
             />
-          </h1>
+          </div>
           <p className="text-lg text-slate-400 max-w-2xl mx-auto">
             Your home for the hottest Caribbean sounds. Reggae, Soca, Dancehall, and more - streaming live around the clock.
           </p>
