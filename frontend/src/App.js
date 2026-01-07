@@ -895,6 +895,22 @@ const HomePage = () => {
               </div>
             </div>
 
+            {/* Classic Radio Show Embed */}
+            <div className="glass-card p-6" data-testid="classic-show-section">
+              <h3 className="font-syne text-xl font-bold text-white mb-4">Listen to CaribZone's Classic Radio Show</h3>
+              <div className="rounded-xl overflow-hidden bg-slate-900">
+                <iframe 
+                  width="100%" 
+                  height="60" 
+                  src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&feed=%2FCaribZone%2Firielinks-mike-tries-to-find-love%2F" 
+                  frameBorder="0" 
+                  allow="encrypted-media; fullscreen; autoplay; idle-detection; speaker-selection; web-share;"
+                  title="CaribZone Classic Radio Show"
+                  className="w-full"
+                />
+              </div>
+            </div>
+
             {/* Quick Stats */}
             <div className="grid grid-cols-3 gap-4">
               <div className="glass-card p-4 text-center">
