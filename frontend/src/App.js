@@ -878,27 +878,6 @@ const HomePage = () => {
                 </div>
               </div>
             </div>
-                </div>
-                
-                {/* Animated border */}
-                <div className="absolute inset-0 rounded-2xl border border-carib-sea/20 group-hover:border-carib-sea/50 transition-colors" />
-              </a>
-              
-              <div className="mt-4 flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <span className="label-uppercase text-red-400 flex items-center gap-2 mb-1">
-                    <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
-                    LIVE DJ SET
-                  </span>
-                  <h3 className="font-syne text-lg font-bold text-white">CaribZone Live Video</h3>
-                  <p className="text-slate-400 text-sm">Watch our DJs spin live from the studio</p>
-                </div>
-                <div className="flex items-center gap-2 text-slate-500 text-sm">
-                  <Radio className="w-4 h-4" />
-                  <span>Powered by Mixcloud</span>
-                </div>
-              </div>
-            </div>
 
             {/* Quick Stats */}
             <div className="grid grid-cols-3 gap-4">
