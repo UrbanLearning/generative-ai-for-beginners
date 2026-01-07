@@ -741,7 +741,7 @@ const HomePage = () => {
                     LIVE NOW
                   </span>
                   <h2 className="font-syne text-2xl sm:text-3xl font-bold text-white mb-2">Watch CaribZone Live</h2>
-                  <p className="text-slate-400 mb-4 max-w-md">Click to watch our DJs spin live on Mixcloud</p>
+                  <p className="text-slate-400 mb-4 max-w-md">Click to Stream CaribZone Live on Mixcloud</p>
                   <span className="btn-primary px-6 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2 group-hover:gap-3 transition-all">
                     Open Live Stream
                     <span className="text-lg">→</span>
