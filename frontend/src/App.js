@@ -14,7 +14,7 @@ import { Toaster, toast } from "sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
-const STREAM_URL = `${BACKEND_URL}/api/stream/audio`;
+const STREAM_URL = "https://streaming.radio.co/sf580447ed/low";
 
 // Generate or get visitor ID
 const getVisitorId = () => {
