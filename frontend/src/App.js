@@ -809,9 +809,9 @@ const HomePage = () => {
             </a>
           </div>
 
-          {/* Chat Sidebar */}
+          {/* Upcoming Live Streams Sidebar */}
           <div className="lg:col-span-1">
-            <ChatSection />
+            <UpcomingStreamsSidebar />
           </div>
         </div>
       </div>
