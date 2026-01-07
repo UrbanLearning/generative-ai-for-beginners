@@ -284,7 +284,7 @@ const Navigation = () => {
         <div className="flex items-center justify-between h-16">
           <NavLink to="/" className="flex items-center gap-2">
             <img 
-              src="https://customer-assets.emergentagent.com/job_caribzone-stream/artifacts/1x0w18wu_ChatGPT%20Image%20Jan%204%2C%202026%2C%2004_13_36%20PM.png" 
+              src="https://customer-assets.emergentagent.com/job_caribzone-radio/artifacts/0vj8y3fo_CaribZone%20Logo.png" 
               alt="CaribZone Radio" 
               className="h-12 w-auto"
             />
