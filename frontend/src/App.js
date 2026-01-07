@@ -720,7 +720,7 @@ const HomePage = () => {
             <div className="relative rounded-2xl overflow-hidden" data-testid="live-video-section">
               <div className="aspect-video bg-slate-900 rounded-2xl overflow-hidden">
                 <iframe
-                  src="https://www.youtube.com/embed/UZWS1PYz-ls?autoplay=0&rel=0&modestbranding=1"
+                  src="https://www.youtube.com/embed/AgGW3X0Ue1Q?autoplay=0&rel=0&modestbranding=1"
                   width="100%"
                   height="100%"
                   frameBorder="0"
@@ -741,7 +741,7 @@ const HomePage = () => {
                   <p className="text-slate-400 text-sm">Watch our DJs spin live from the studio</p>
                 </div>
                 <a 
-                  href="https://youtube.com/live/UZWS1PYz-ls" 
+                  href="https://youtube.com/live/AgGW3X0Ue1Q" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="text-carib-sea hover:text-cyan-400 text-sm font-medium transition-colors flex items-center gap-1"
