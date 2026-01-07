@@ -106,10 +106,10 @@ class ChatMessageCreate(BaseModel):
 class NowPlaying(BaseModel):
     title: str = "CaribZone Live Radio"
     artist: str = "Various Artists"
-    show_name: str = "Live Broadcast"
+    show_name: str = "RoadBlock Radio - Blazin Caribbean Music 24/7"
     dj_name: str = "CaribZone DJ"
     listeners: int = 0
-    stream_url: str = "http://64.150.176.42:8006/Live"
+    stream_url: str = "https://streaming.radio.co/sf580447ed/low"
 
 # Partner model
 class Partner(BaseModel):
