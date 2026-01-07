@@ -768,9 +768,6 @@ const HomePage = () => {
               </div>
             </div>
 
-            {/* Upcoming Live Streams */}
-            <UpcomingStreamsSection />
-
             {/* Quick Stats */}
             <div className="grid grid-cols-3 gap-4">
               <div className="glass-card p-4 text-center">
