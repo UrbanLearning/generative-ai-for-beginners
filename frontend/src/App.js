@@ -94,7 +94,7 @@ const AudioPlayerContext = ({ children }) => {
   const [nowPlaying, setNowPlaying] = useState({
     title: "CaribZone Live Radio",
     artist: "Various Artists",
-    show_name: "Live Broadcast",
+    show_name: "RoadBlock Radio - Blazin Caribbean Music 24/7",
     dj_name: "CaribZone DJ",
     listeners: 0
   });
