@@ -692,6 +692,112 @@ const UpcomingStreamsSection = () => {
   );
 };
 
+// Upcoming Live Streams Sidebar (for homepage)
+const UpcomingStreamsSidebar = () => {
+  const [streams, setStreams] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStreams = async () => {
+      try {
+        const res = await axios.get(`${API}/livestreams/upcoming?limit=10`);
+        setStreams(res.data);
+      } catch (e) {
+        console.error("Error fetching upcoming streams:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStreams();
+  }, []);
+
+  const formatDate = (dateStr) => {
+    const date = new Date(dateStr + 'T00:00:00');
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+
+  const formatTime = (timeStr) => {
+    const [hours, minutes] = timeStr.split(':');
+    const date = new Date();
+    date.setHours(parseInt(hours), parseInt(minutes));
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
+
+  if (loading) {
+    return (
+      <div className="glass-card p-6 sticky top-24" data-testid="upcoming-streams-sidebar">
+        <div className="flex items-center gap-2 mb-6">
+          <Calendar className="w-5 h-5 text-carib-sea" />
+          <h3 className="font-syne font-bold text-lg text-white">Upcoming Live Streams</h3>
+        </div>
+        <div className="animate-pulse space-y-4">
+          <div className="h-20 bg-slate-800/50 rounded-lg" />
+          <div className="h-20 bg-slate-800/50 rounded-lg" />
+          <div className="h-20 bg-slate-800/50 rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="glass-card p-6 sticky top-24" data-testid="upcoming-streams-sidebar">
+      <div className="flex items-center gap-2 mb-6">
+        <Calendar className="w-5 h-5 text-carib-sea" />
+        <h3 className="font-syne font-bold text-lg text-white">Upcoming Live Streams</h3>
+      </div>
+      
+      {streams.length === 0 ? (
+        <div className="text-center py-8">
+          <Radio className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+          <p className="text-slate-400 text-sm">No upcoming streams scheduled</p>
+          <p className="text-slate-500 text-xs mt-2">Check back soon for new events!</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {streams.map((stream, index) => (
+            <div 
+              key={stream.id} 
+              className={`p-4 rounded-xl transition-all hover:bg-slate-800/50 ${
+                index === 0 ? 'bg-gradient-to-r from-carib-sea/10 to-carib-sunset/10 border border-carib-sea/20' : 'bg-slate-950/30'
+              }`}
+              data-testid="upcoming-stream-sidebar-item"
+            >
+              {index === 0 && (
+                <span className="label-uppercase text-carib-sea text-xs mb-2 block">Next Up</span>
+              )}
+              <h4 className="font-semibold text-white mb-1">{stream.title}</h4>
+              {stream.dj_name && (
+                <p className="text-slate-400 text-sm mb-2">with {stream.dj_name}</p>
+              )}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-carib-sea font-medium">{formatDate(stream.scheduled_date)}</span>
+                  <span className="text-slate-500">•</span>
+                  <span className="text-slate-400">{formatTime(stream.scheduled_time)}</span>
+                </div>
+                {stream.is_featured && (
+                  <span className="px-2 py-0.5 bg-carib-sunset/20 text-carib-sunset text-xs font-semibold rounded-full">
+                    Featured
+                  </span>
+                )}
+              </div>
+              {stream.description && index === 0 && (
+                <p className="text-slate-500 text-xs mt-2 line-clamp-2">{stream.description}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Home Page
 const HomePage = () => {
   return (
