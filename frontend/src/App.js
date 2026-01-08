@@ -1193,6 +1193,11 @@ function App() {
                         <NewsPage />
                       </React.Suspense>
                     } />
+                    <Route path="/wellness" element={
+                      <React.Suspense fallback={<PageLoader />}>
+                        <UrbanWellnessPage />
+                      </React.Suspense>
+                    } />
                     <Route path="/partners" element={
                       <React.Suspense fallback={<PageLoader />}>
                         <PartnersPage />
