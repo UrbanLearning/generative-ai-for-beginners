@@ -139,6 +139,43 @@ class PartnerUpdate(BaseModel):
     stream_url: Optional[str] = None
     location: Optional[str] = None
 
+# Health News model
+class HealthNews(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    author: Optional[str] = None
+    excerpt: str
+    content: Optional[str] = None
+    source_name: str
+    source_url: str
+    image_url: Optional[str] = None
+    published_date: str  # "YYYY-MM-DD" format
+    is_featured: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class HealthNewsCreate(BaseModel):
+    title: str
+    author: Optional[str] = None
+    excerpt: str
+    content: Optional[str] = None
+    source_name: str
+    source_url: str
+    image_url: Optional[str] = None
+    published_date: str
+    is_featured: bool = False
+
+class HealthNewsUpdate(BaseModel):
+    title: Optional[str] = None
+    author: Optional[str] = None
+    excerpt: Optional[str] = None
+    content: Optional[str] = None
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
+    image_url: Optional[str] = None
+    published_date: Optional[str] = None
+    is_featured: Optional[bool] = None
+
 # News article model
 class NewsArticle(BaseModel):
     title: str
