@@ -1237,6 +1237,7 @@ const PageLoader = () => (
 // Lazy load pages
 const AdminPage = React.lazy(() => import("@/pages/AdminPage"));
 const NewsPage = React.lazy(() => import("@/pages/NewsPage"));
+const UrbanWellnessPage = React.lazy(() => import("@/pages/UrbanWellnessPage"));
 const PartnersPage = React.lazy(() => import("@/pages/PartnersPage"));
 const AboutPage = React.lazy(() => import("@/pages/AboutPage"));
 const PrivacyPolicyPage = React.lazy(() => import("@/pages/PrivacyPolicyPage"));
