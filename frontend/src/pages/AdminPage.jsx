@@ -1105,7 +1105,7 @@ function LiveStreamsManager({ password }) {
       </div>
     </div>
   );
-
+}
 
 // Health News Manager Component
 function HealthNewsManager({ password }) {
