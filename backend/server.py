@@ -629,6 +629,60 @@ async def get_livestream(stream_id: str):
     return stream
 
 # =====================
+# HEALTH NEWS ENDPOINTS
+# =====================
+
+@api_router.get("/health-news", response_model=List[HealthNews])
+async def get_health_news(limit: int = 20):
+    """Get all health news articles"""
+    articles = await db.health_news.find(
+        {},
+        {"_id": 0}
+    ).sort([("published_date", -1), ("created_at", -1)]).to_list(limit)
+    
+    for article in articles:
+        if isinstance(article.get('created_at'), str):
+            article['created_at'] = datetime.fromisoformat(article['created_at'])
+    return articles
+
+@api_router.get("/health-news/today", response_model=List[HealthNews])
+async def get_todays_health_news():
+    """Get today's health news articles"""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    articles = await db.health_news.find(
+        {"published_date": today},
+        {"_id": 0}
+    ).sort([("created_at", -1)]).to_list(50)
+    
+    for article in articles:
+        if isinstance(article.get('created_at'), str):
+            article['created_at'] = datetime.fromisoformat(article['created_at'])
+    return articles
+
+@api_router.get("/health-news/featured", response_model=List[HealthNews])
+async def get_featured_health_news(limit: int = 5):
+    """Get featured health news articles"""
+    articles = await db.health_news.find(
+        {"is_featured": True},
+        {"_id": 0}
+    ).sort([("published_date", -1)]).to_list(limit)
+    
+    for article in articles:
+        if isinstance(article.get('created_at'), str):
+            article['created_at'] = datetime.fromisoformat(article['created_at'])
+    return articles
+
+@api_router.get("/health-news/{article_id}", response_model=HealthNews)
+async def get_health_news_article(article_id: str):
+    """Get a specific health news article"""
+    article = await db.health_news.find_one({"id": article_id}, {"_id": 0})
+    if not article:
+        raise HTTPException(status_code=404, detail="Article not found")
+    if isinstance(article.get('created_at'), str):
+        article['created_at'] = datetime.fromisoformat(article['created_at'])
+    return article
+
+# =====================
 # ANALYTICS ENDPOINTS
 # =====================
 
