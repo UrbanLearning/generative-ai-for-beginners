@@ -1105,4 +1105,240 @@ function LiveStreamsManager({ password }) {
       </div>
     </div>
   );
+
+
+// Health News Manager Component
+function HealthNewsManager({ password }) {
+  const [articles, setArticles] = useState([]);
+  const [editingArticle, setEditingArticle] = useState(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "", author: "", excerpt: "", content: "", source_name: "", source_url: "", 
+    image_url: "", published_date: "", is_featured: false
+  });
+
+  const fetchArticles = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/admin/health-news?password=${password}`);
+      setArticles(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch health news");
+    }
+  }, [password]);
+
+  useEffect(() => { fetchArticles(); }, [fetchArticles]);
+
+  const handleSave = async () => {
+    if (!formData.title || !formData.excerpt || !formData.source_name || !formData.source_url || !formData.published_date) {
+      toast.error("Title, excerpt, source name, source URL, and date are required");
+      return;
+    }
+    
+    try {
+      if (editingArticle) {
+        await axios.put(`${API}/admin/health-news/${editingArticle.id}?password=${password}`, formData);
+        toast.success("Article updated");
+      } else {
+        await axios.post(`${API}/admin/health-news?password=${password}`, formData);
+        toast.success("Article created");
+      }
+      fetchArticles();
+      setEditingArticle(null);
+      setIsAddingNew(false);
+      setFormData({
+        title: "", author: "", excerpt: "", content: "", source_name: "", source_url: "", 
+        image_url: "", published_date: "", is_featured: false
+      });
+    } catch (e) {
+      toast.error("Failed to save article");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/health-news/${id}?password=${password}`);
+      toast.success("Article deleted");
+      fetchArticles();
+    } catch (e) {
+      toast.error("Failed to delete article");
+    }
+  };
+
+  const startEdit = (article) => {
+    setEditingArticle(article);
+    setFormData({
+      title: article.title || "",
+      author: article.author || "",
+      excerpt: article.excerpt || "",
+      content: article.content || "",
+      source_name: article.source_name || "",
+      source_url: article.source_url || "",
+      image_url: article.image_url || "",
+      published_date: article.published_date || "",
+      is_featured: article.is_featured || false
+    });
+    setIsAddingNew(true);
+  };
+
+  const startNew = () => {
+    setEditingArticle(null);
+    const today = new Date().toISOString().split('T')[0];
+    setFormData({
+      title: "", author: "", excerpt: "", content: "", source_name: "", source_url: "", 
+      image_url: "", published_date: today, is_featured: false
+    });
+    setIsAddingNew(true);
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr + 'T00:00:00');
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne text-2xl font-bold text-white">Manage Health News</h2>
+        <Button onClick={startNew} className="btn-primary" data-testid="add-healthnews-btn">
+          <Plus className="w-4 h-4 mr-2" /> Add Article
+        </Button>
+      </div>
+
+      {isAddingNew && (
+        <div className="glass-card p-6 space-y-4">
+          <h3 className="font-syne font-bold text-white">{editingArticle ? 'Edit Article' : 'Add New Health Article'}</h3>
+          <Input
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            placeholder="Article Title *"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Input
+            value={formData.author}
+            onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+            placeholder="Author Name"
+            className="bg-slate-950/50 border-white/10"
+          />
+          <Textarea
+            value={formData.excerpt}
+            onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
+            placeholder="Excerpt/Summary (short description shown on cards) *"
+            className="bg-slate-950/50 border-white/10"
+            rows={3}
+          />
+          <Textarea
+            value={formData.content}
+            onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+            placeholder="Full Content (optional - HTML supported)"
+            className="bg-slate-950/50 border-white/10"
+            rows={6}
+          />
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              value={formData.source_name}
+              onChange={(e) => setFormData({ ...formData, source_name: e.target.value })}
+              placeholder="Source Name (e.g., KFF Health News) *"
+              className="bg-slate-950/50 border-white/10"
+            />
+            <Input
+              value={formData.source_url}
+              onChange={(e) => setFormData({ ...formData, source_url: e.target.value })}
+              placeholder="Source URL (link to original article) *"
+              className="bg-slate-950/50 border-white/10"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm text-slate-400 mb-1 block">Published Date *</label>
+              <Input
+                type="date"
+                value={formData.published_date}
+                onChange={(e) => setFormData({ ...formData, published_date: e.target.value })}
+                className="bg-slate-950/50 border-white/10"
+              />
+            </div>
+            <Input
+              value={formData.image_url}
+              onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+              placeholder="Image URL (optional)"
+              className="bg-slate-950/50 border-white/10 mt-6"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.is_featured}
+              onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+              className="w-4 h-4 rounded bg-slate-950/50 border-white/10"
+            />
+            Mark as Featured Article
+          </label>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="btn-primary">
+              <Save className="w-4 h-4 mr-2" /> Save
+            </Button>
+            <Button variant="ghost" onClick={() => setIsAddingNew(false)} className="text-slate-400">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {articles.map((article) => (
+          <div key={article.id} className="flex items-center justify-between p-4 glass-card" data-testid="admin-healthnews-card">
+            <div className="flex items-center gap-4 flex-1">
+              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-carib-sunset/20 to-pink-500/20 flex items-center justify-center flex-shrink-0">
+                <Heart className="w-6 h-6 text-carib-sunset" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-bold text-white truncate">{article.title}</h4>
+                  {article.is_featured && (
+                    <span className="px-2 py-0.5 bg-carib-sun/20 text-carib-sun text-xs font-semibold rounded-full flex-shrink-0">
+                      Featured
+                    </span>
+                  )}
+                </div>
+                <p className="text-slate-400 text-sm">
+                  {formatDate(article.published_date)} • {article.source_name}
+                  {article.author && ` • by ${article.author}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 flex-shrink-0">
+              <Button size="sm" variant="ghost" onClick={() => startEdit(article)} className="text-carib-sea">
+                <Edit className="w-4 h-4" />
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="ghost" className="text-red-400">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-slate-900 border-white/10">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Article?</AlertDialogTitle>
+                    <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleDelete(article.id)} className="bg-red-500">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        ))}
+        {articles.length === 0 && (
+          <div className="glass-card p-8 text-center">
+            <Heart className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No health news articles yet. Add your first article!</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 }
