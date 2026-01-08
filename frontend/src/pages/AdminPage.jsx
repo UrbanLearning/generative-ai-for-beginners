@@ -1129,17 +1129,33 @@ function HealthNewsManager({ password }) {
   useEffect(() => { fetchArticles(); }, [fetchArticles]);
 
   const handleSave = async () => {
-    if (!formData.title || !formData.excerpt || !formData.source_name || !formData.source_url || !formData.published_date) {
-      toast.error("Title, excerpt, source name, source URL, and date are required");
+    const trimmedData = {
+      ...formData,
+      title: formData.title?.trim() || "",
+      excerpt: formData.excerpt?.trim() || "",
+      source_name: formData.source_name?.trim() || "",
+      source_url: formData.source_url?.trim() || "",
+      published_date: formData.published_date || ""
+    };
+    
+    const missingFields = [];
+    if (!trimmedData.title) missingFields.push("Title");
+    if (!trimmedData.excerpt) missingFields.push("Excerpt");
+    if (!trimmedData.source_name) missingFields.push("Source Name");
+    if (!trimmedData.source_url) missingFields.push("Source URL");
+    if (!trimmedData.published_date) missingFields.push("Date");
+    
+    if (missingFields.length > 0) {
+      toast.error(`Missing required fields: ${missingFields.join(", ")}`);
       return;
     }
     
     try {
       if (editingArticle) {
-        await axios.put(`${API}/admin/health-news/${editingArticle.id}?password=${password}`, formData);
+        await axios.put(`${API}/admin/health-news/${editingArticle.id}?password=${password}`, trimmedData);
         toast.success("Article updated");
       } else {
-        await axios.post(`${API}/admin/health-news?password=${password}`, formData);
+        await axios.post(`${API}/admin/health-news?password=${password}`, trimmedData);
         toast.success("Article created");
       }
       fetchArticles();
@@ -1150,7 +1166,8 @@ function HealthNewsManager({ password }) {
         image_url: "", published_date: "", is_featured: false
       });
     } catch (e) {
-      toast.error("Failed to save article");
+      console.error("Save error:", e);
+      toast.error("Failed to save article: " + (e.response?.data?.detail || e.message));
     }
   };
 
