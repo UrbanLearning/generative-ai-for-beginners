@@ -1341,4 +1341,3 @@ function HealthNewsManager({ password }) {
     </div>
   );
 }
-}
