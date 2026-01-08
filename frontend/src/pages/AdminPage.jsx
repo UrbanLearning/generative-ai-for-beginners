@@ -137,6 +137,9 @@ export default function AdminPage() {
             <TabsTrigger value="livestreams" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
               <Video className="w-4 h-4 mr-2" /> Live Streams
             </TabsTrigger>
+            <TabsTrigger value="healthnews" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
+              <Heart className="w-4 h-4 mr-2" /> Health News
+            </TabsTrigger>
             <TabsTrigger value="djs" className="data-[state=active]:bg-carib-sea data-[state=active]:text-black rounded-lg px-6 py-2">
               <Users className="w-4 h-4 mr-2" /> DJs
             </TabsTrigger>
@@ -157,6 +160,10 @@ export default function AdminPage() {
 
           <TabsContent value="livestreams">
             <LiveStreamsManager password={adminPassword} />
+          </TabsContent>
+
+          <TabsContent value="healthnews">
+            <HealthNewsManager password={adminPassword} />
           </TabsContent>
 
           <TabsContent value="djs">
