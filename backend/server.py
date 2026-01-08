@@ -1021,6 +1021,55 @@ async def admin_delete_partner(partner_id: str, password: str):
         raise HTTPException(status_code=404, detail="Partner not found")
     return {"message": "Partner deleted"}
 
+# Admin Health News management
+@api_router.get("/admin/health-news")
+async def admin_get_health_news(password: str):
+    """Get all health news for admin"""
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    articles = await db.health_news.find({}, {"_id": 0}).sort([("published_date", -1), ("created_at", -1)]).to_list(100)
+    for article in articles:
+        if isinstance(article.get('created_at'), str):
+            article['created_at'] = datetime.fromisoformat(article['created_at'])
+    return articles
+
+@api_router.post("/admin/health-news")
+async def admin_create_health_news(article_input: HealthNewsCreate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    article = HealthNews(**article_input.model_dump())
+    doc = article.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.health_news.insert_one(doc)
+    return article
+
+@api_router.put("/admin/health-news/{article_id}")
+async def admin_update_health_news(article_id: str, article_update: HealthNewsUpdate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    update_data = {k: v for k, v in article_update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.health_news.update_one({"id": article_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Article not found")
+    
+    return {"message": "Article updated successfully"}
+
+@api_router.delete("/admin/health-news/{article_id}")
+async def admin_delete_health_news(article_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.health_news.delete_one({"id": article_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Article not found")
+    return {"message": "Article deleted"}
+
 # Admin Live Stream management
 @api_router.get("/admin/livestreams")
 async def admin_get_livestreams(password: str):
