@@ -302,6 +302,9 @@ const Navigation = () => {
             <NavLink to="/news" className={`nav-link ${location.pathname === '/news' ? 'active' : ''}`} data-testid="nav-news">
               <Newspaper className="w-4 h-4 inline mr-1" /> News
             </NavLink>
+            <NavLink to="/wellness" className={`nav-link ${location.pathname === '/wellness' ? 'active' : ''}`} data-testid="nav-wellness">
+              <Heart className="w-4 h-4 inline mr-1" /> Wellness
+            </NavLink>
             <NavLink to="/partners" className={`nav-link ${location.pathname === '/partners' ? 'active' : ''}`} data-testid="nav-partners">
               <Handshake className="w-4 h-4 inline mr-1" /> Partners
             </NavLink>
