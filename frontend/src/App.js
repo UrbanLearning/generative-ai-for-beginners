@@ -823,119 +823,190 @@ const UpcomingStreamsSidebar = () => {
   );
 };
 
-// Home Page
+// Home Page - Newspaper Style Layout
 const HomePage = () => {
+  const [jamaicaNews, setJamaicaNews] = useState([]);
+  const [featuredStories, setFeaturedStories] = useState([]);
+  const [loadingNews, setLoadingNews] = useState(true);
+
+  useEffect(() => {
+    const fetchNews = async () => {
+      try {
+        const [jamaicaRes, storiesRes] = await Promise.all([
+          axios.get(`${API}/news/jamaica`),
+          axios.get(`${API}/health-news?limit=5`)
+        ]);
+        setJamaicaNews(jamaicaRes.data);
+        setFeaturedStories(storiesRes.data);
+      } catch (e) {
+        console.error("Error fetching news:", e);
+      } finally {
+        setLoadingNews(false);
+      }
+    };
+    fetchNews();
+  }, []);
+
+  const formatTimeAgo = (dateStr) => {
+    if (!dateStr) return "";
+    try {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      
+      if (diffHours < 1) return "Just now";
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    } catch {
+      return "";
+    }
+  };
+
+  const mainStory = jamaicaNews[0];
+  const secondaryStories = jamaicaNews.slice(1, 4);
+  const moreStories = jamaicaNews.slice(4, 10);
+
   return (
     <div className="main-content animate-fade-in" data-testid="home-page">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
-        <div className="text-center mb-12">
-          <span className="label-uppercase text-carib-sea mb-4 block">Caribbean Vibes 24/7</span>
-          <div className="flex justify-center mb-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Masthead */}
+        <header className="text-center border-b border-slate-700 pb-4 mb-6">
+          <div className="flex justify-center mb-2">
             <img 
               src="https://customer-assets.emergentagent.com/job_caribzone-radio/artifacts/0vj8y3fo_CaribZone%20Logo.png" 
               alt="CaribZone - Connecting The Diaspora To Home" 
-              className="h-32 sm:h-40 lg:h-48 w-auto"
+              className="h-20 sm:h-24 w-auto"
             />
           </div>
-          <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-            Your home for the hottest Caribbean sounds. Reggae, Soca, Dancehall, and more - streaming live around the clock.
+          <p className="text-slate-500 text-sm">
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </p>
-        </div>
+        </header>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Mixcloud Live Stream - Click to Open */}
-            <div className="relative rounded-2xl overflow-hidden" data-testid="live-video-section">
-              <a 
-                href="https://www.mixcloud.com/live/CaribZone/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="block aspect-video bg-gradient-to-br from-carib-night via-slate-900 to-carib-purple/30 rounded-2xl overflow-hidden relative group cursor-pointer hover:scale-[1.01] transition-transform"
-              >
-                {/* Background pattern */}
-                <div className="absolute inset-0 opacity-20">
-                  <div className="absolute inset-0" style={{
-                    backgroundImage: 'radial-gradient(circle at 25% 25%, rgba(6, 182, 212, 0.3) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(236, 72, 153, 0.3) 0%, transparent 50%)'
-                  }} />
+        <div className="grid lg:grid-cols-12 gap-6">
+          {/* Main News Content - Left Side */}
+          <div className="lg:col-span-8">
+            {/* Top Section - Main Story + Secondary */}
+            <div className="grid md:grid-cols-2 gap-6 mb-6">
+              {/* Main Featured Story */}
+              {loadingNews ? (
+                <div className="md:col-span-2 animate-pulse">
+                  <div className="h-8 bg-slate-800 rounded w-3/4 mb-4" />
+                  <div className="h-4 bg-slate-800 rounded w-full mb-2" />
+                  <div className="h-4 bg-slate-800 rounded w-2/3" />
                 </div>
-                
-                {/* Content */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                  <div className="w-20 h-20 rounded-full bg-carib-sea/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    <Play className="w-10 h-10 text-carib-sea fill-carib-sea" />
+              ) : mainStory ? (
+                <a 
+                  href={mainStory.link} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="md:col-span-2 group border-b border-slate-700 pb-6"
+                >
+                  <span className="label-uppercase text-carib-sea mb-2 block">Jamaica News</span>
+                  <h1 className="font-syne text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-3 group-hover:text-carib-sea transition-colors leading-tight">
+                    {mainStory.title}
+                  </h1>
+                  <p className="text-slate-400 text-base leading-relaxed mb-3">
+                    {mainStory.summary}
+                  </p>
+                  <div className="flex items-center gap-3 text-sm text-slate-500">
+                    <span className="text-carib-sunset font-medium">{mainStory.source}</span>
+                    <span>•</span>
+                    <span>{formatTimeAgo(mainStory.published_at)}</span>
                   </div>
-                  <span className="label-uppercase text-red-400 flex items-center gap-2 mb-2">
-                    <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
-                    LIVE NOW
-                  </span>
-                  <h2 className="font-syne text-2xl sm:text-3xl font-bold text-white mb-2">Watch CaribZone Live</h2>
-                  <p className="text-slate-400 mb-4 max-w-md">Click to Stream CaribZone Live on Mixcloud</p>
-                  <span className="btn-primary px-6 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2 group-hover:gap-3 transition-all">
-                    Open Live Stream
-                    <span className="text-lg">→</span>
-                  </span>
-                </div>
-                
-                {/* Animated border */}
-                <div className="absolute inset-0 rounded-2xl border border-carib-sea/20 group-hover:border-carib-sea/50 transition-colors" />
-              </a>
-              
-              <div className="mt-4 flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <span className="label-uppercase text-red-400 flex items-center gap-2 mb-1">
-                    <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
-                    LIVE DJ SET
-                  </span>
-                  <h3 className="font-syne text-lg font-bold text-white">CaribZone Live Video</h3>
-                  <p className="text-slate-400 text-sm">Watch our DJs spin live from the studio</p>
-                </div>
-                <div className="flex items-center gap-2 text-slate-500 text-sm">
-                  <Radio className="w-4 h-4" />
-                  <span>Powered by Mixcloud</span>
-                </div>
+                </a>
+              ) : null}
+
+              {/* Secondary Stories */}
+              {secondaryStories.map((story, idx) => (
+                <a 
+                  key={story.id || idx}
+                  href={story.link} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="group border-b border-slate-700/50 pb-4"
+                >
+                  <h3 className="font-syne text-lg font-bold text-white mb-2 group-hover:text-carib-sea transition-colors line-clamp-2">
+                    {story.title}
+                  </h3>
+                  <p className="text-slate-500 text-sm line-clamp-2 mb-2">
+                    {story.summary}
+                  </p>
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <span>{story.source}</span>
+                    <span>•</span>
+                    <span>{formatTimeAgo(story.published_at)}</span>
+                  </div>
+                </a>
+              ))}
+            </div>
+
+            {/* More Stories Section */}
+            <div className="border-t border-slate-700 pt-6">
+              <h2 className="font-syne text-xl font-bold text-white mb-4 flex items-center gap-2">
+                <Newspaper className="w-5 h-5 text-carib-sea" />
+                More Caribbean News
+              </h2>
+              <div className="grid sm:grid-cols-2 gap-4">
+                {moreStories.map((story, idx) => (
+                  <a 
+                    key={story.id || idx}
+                    href={story.link} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="flex gap-3 group p-3 rounded-lg hover:bg-slate-800/30 transition-colors"
+                  >
+                    <div className="w-2 h-2 rounded-full bg-carib-sunset mt-2 flex-shrink-0" />
+                    <div>
+                      <h4 className="font-semibold text-white text-sm group-hover:text-carib-sea transition-colors line-clamp-2">
+                        {story.title}
+                      </h4>
+                      <span className="text-xs text-slate-600">{story.source}</span>
+                    </div>
+                  </a>
+                ))}
               </div>
             </div>
 
-            {/* Classic Radio Show Embed */}
-            <div className="glass-card p-6" data-testid="classic-show-section">
-              <h3 className="font-syne text-xl font-bold text-white mb-4">Listen to CaribZone's Classic Radio Show</h3>
-              <div className="rounded-xl overflow-hidden bg-slate-900">
-                <iframe 
-                  width="100%" 
-                  height="60" 
-                  src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&feed=%2FCaribZone%2Firielinks-mike-tries-to-find-love%2F" 
-                  frameBorder="0" 
-                  allow="encrypted-media; fullscreen; autoplay; idle-detection; speaker-selection; web-share;"
-                  title="CaribZone Classic Radio Show"
-                  className="w-full"
-                />
+            {/* Featured Stories / UrbanWellness Section */}
+            {featuredStories.length > 0 && (
+              <div className="border-t border-slate-700 pt-6 mt-6">
+                <h2 className="font-syne text-xl font-bold text-white mb-4 flex items-center gap-2">
+                  <Heart className="w-5 h-5 text-carib-sunset" />
+                  UrbanWellness
+                </h2>
+                <div className="space-y-3">
+                  {featuredStories.slice(0, 3).map((story) => (
+                    <a 
+                      key={story.id}
+                      href={story.source_url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex gap-4 group p-4 glass-card hover:border-carib-sunset/30 transition-all"
+                    >
+                      <Heart className="w-8 h-8 text-carib-sunset/50 flex-shrink-0 mt-1" />
+                      <div>
+                        <h4 className="font-semibold text-white group-hover:text-carib-sunset transition-colors line-clamp-2">
+                          {story.title}
+                        </h4>
+                        <p className="text-sm text-slate-500 line-clamp-2 mt-1">{story.excerpt}</p>
+                        <span className="text-xs text-slate-600 mt-2 block">{story.source_name}</span>
+                      </div>
+                    </a>
+                  ))}
+                </div>
               </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="grid grid-cols-3 gap-4">
-              <div className="glass-card p-4 text-center">
-                <div className="text-3xl font-syne font-bold text-carib-sea">24/7</div>
-                <div className="text-sm text-slate-400">Live Streaming</div>
-              </div>
-              <div className="glass-card p-4 text-center">
-                <div className="text-3xl font-syne font-bold text-carib-sunset">10+</div>
-                <div className="text-sm text-slate-400">Weekly Shows</div>
-              </div>
-              <div className="glass-card p-4 text-center">
-                <div className="text-3xl font-syne font-bold text-carib-sun">3</div>
-                <div className="text-sm text-slate-400">Expert DJs</div>
-              </div>
-            </div>
+            )}
 
             {/* Powered by CaribZoneTopup */}
             <a 
               href="https://www.CaribZoneTopup.com" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="glass-card p-4 flex flex-col items-center justify-center gap-2 hover:border-carib-sea/30 transition-all group"
+              className="glass-card p-4 flex flex-col items-center justify-center gap-2 hover:border-carib-sea/30 transition-all group mt-6"
               data-testid="powered-by-home"
             >
               <div className="flex items-center gap-4">
@@ -952,9 +1023,51 @@ const HomePage = () => {
             </a>
           </div>
 
-          {/* Upcoming Live Streams Sidebar */}
-          <div className="lg:col-span-1">
-            <UpcomingStreamsSidebar />
+          {/* Right Sidebar - Live Stream & Upcoming Shows */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Live Stream Card */}
+            <div className="glass-card p-4 sticky top-24">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="w-2 h-2 bg-red-500 rounded-full live-indicator" />
+                <span className="label-uppercase text-red-400">Live Now</span>
+              </div>
+              
+              {/* Mixcloud Player Card */}
+              <a 
+                href="https://www.mixcloud.com/live/CaribZone/" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="block bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-6 text-center group hover:from-slate-800 hover:to-slate-700 transition-all mb-4"
+              >
+                <div className="w-16 h-16 rounded-full bg-carib-sea/20 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                  <Play className="w-8 h-8 text-carib-sea fill-carib-sea" />
+                </div>
+                <h3 className="font-syne text-lg font-bold text-white mb-1">Watch CaribZone Live</h3>
+                <p className="text-slate-400 text-sm mb-3">Stream CaribZone on Mixcloud</p>
+                <span className="btn-primary px-4 py-2 rounded-full text-sm font-semibold inline-flex items-center gap-2">
+                  Open Stream →
+                </span>
+              </a>
+
+              {/* Classic Radio Show */}
+              <div className="mb-4">
+                <h4 className="font-semibold text-white text-sm mb-2">Classic Radio Show</h4>
+                <div className="rounded-lg overflow-hidden bg-slate-900">
+                  <iframe 
+                    width="100%" 
+                    height="60" 
+                    src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&feed=%2FCaribZone%2Firielinks-mike-tries-to-find-love%2F" 
+                    frameBorder="0" 
+                    allow="encrypted-media; fullscreen; autoplay; idle-detection; speaker-selection; web-share;"
+                    title="CaribZone Classic Radio Show"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              {/* Upcoming Shows */}
+              <UpcomingStreamsSidebar />
+            </div>
           </div>
         </div>
       </div>
