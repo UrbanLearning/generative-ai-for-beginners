@@ -1353,7 +1353,18 @@ function HealthNewsManager({ password }) {
                 </AlertDialogContent>
               </AlertDialog>
             </div>
-
+          </div>
+        ))}
+        {articles.length === 0 && (
+          <div className="glass-card p-8 text-center">
+            <Heart className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No health news articles yet. Add your first article!</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // Stories Manager Component (for homepage custom news)
 function StoriesManager({ password }) {
