@@ -1217,6 +1217,55 @@ async def admin_delete_health_news(article_id: str, password: str):
         raise HTTPException(status_code=404, detail="Article not found")
     return {"message": "Article deleted"}
 
+# Admin Custom Stories management
+@api_router.get("/admin/stories")
+async def admin_get_stories(password: str):
+    """Get all custom stories for admin"""
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    stories = await db.custom_stories.find({}, {"_id": 0}).sort([("published_date", -1), ("created_at", -1)]).to_list(100)
+    for story in stories:
+        if isinstance(story.get('created_at'), str):
+            story['created_at'] = datetime.fromisoformat(story['created_at'])
+    return stories
+
+@api_router.post("/admin/stories")
+async def admin_create_story(story_input: CustomStoryCreate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    story = CustomStory(**story_input.model_dump())
+    doc = story.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.custom_stories.insert_one(doc)
+    return story
+
+@api_router.put("/admin/stories/{story_id}")
+async def admin_update_story(story_id: str, story_update: CustomStoryUpdate, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    update_data = {k: v for k, v in story_update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.custom_stories.update_one({"id": story_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Story not found")
+    
+    return {"message": "Story updated successfully"}
+
+@api_router.delete("/admin/stories/{story_id}")
+async def admin_delete_story(story_id: str, password: str):
+    if password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    result = await db.custom_stories.delete_one({"id": story_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Story not found")
+    return {"message": "Story deleted"}
+
 # Admin Live Stream management
 @api_router.get("/admin/livestreams")
 async def admin_get_livestreams(password: str):
