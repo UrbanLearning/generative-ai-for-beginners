@@ -790,6 +790,46 @@ async def get_health_news_article(article_id: str):
     return article
 
 # =====================
+# CUSTOM STORIES ENDPOINTS
+# =====================
+
+@api_router.get("/stories", response_model=List[CustomStory])
+async def get_custom_stories(limit: int = 20):
+    """Get all custom stories for homepage"""
+    stories = await db.custom_stories.find(
+        {},
+        {"_id": 0}
+    ).sort([("is_breaking", -1), ("is_featured", -1), ("display_order", -1), ("published_date", -1)]).to_list(limit)
+    
+    for story in stories:
+        if isinstance(story.get('created_at'), str):
+            story['created_at'] = datetime.fromisoformat(story['created_at'])
+    return stories
+
+@api_router.get("/stories/featured", response_model=List[CustomStory])
+async def get_featured_stories(limit: int = 5):
+    """Get featured custom stories"""
+    stories = await db.custom_stories.find(
+        {"$or": [{"is_featured": True}, {"is_breaking": True}]},
+        {"_id": 0}
+    ).sort([("is_breaking", -1), ("display_order", -1), ("published_date", -1)]).to_list(limit)
+    
+    for story in stories:
+        if isinstance(story.get('created_at'), str):
+            story['created_at'] = datetime.fromisoformat(story['created_at'])
+    return stories
+
+@api_router.get("/stories/{story_id}", response_model=CustomStory)
+async def get_custom_story(story_id: str):
+    """Get a specific custom story"""
+    story = await db.custom_stories.find_one({"id": story_id}, {"_id": 0})
+    if not story:
+        raise HTTPException(status_code=404, detail="Story not found")
+    if isinstance(story.get('created_at'), str):
+        story['created_at'] = datetime.fromisoformat(story['created_at'])
+    return story
+
+# =====================
 # ANALYTICS ENDPOINTS
 # =====================
 
