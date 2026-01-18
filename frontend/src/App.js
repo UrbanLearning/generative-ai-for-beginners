@@ -806,18 +806,21 @@ const UpcomingStreamsSidebar = () => {
 // Home Page - Newspaper Style Layout
 const HomePage = () => {
   const [jamaicaNews, setJamaicaNews] = useState([]);
+  const [customStories, setCustomStories] = useState([]);
   const [featuredStories, setFeaturedStories] = useState([]);
   const [loadingNews, setLoadingNews] = useState(true);
 
   useEffect(() => {
     const fetchNews = async () => {
       try {
-        const [jamaicaRes, storiesRes] = await Promise.all([
+        const [jamaicaRes, storiesRes, healthRes] = await Promise.all([
           axios.get(`${API}/news/jamaica`),
+          axios.get(`${API}/stories`),
           axios.get(`${API}/health-news?limit=5`)
         ]);
         setJamaicaNews(jamaicaRes.data);
-        setFeaturedStories(storiesRes.data);
+        setCustomStories(storiesRes.data);
+        setFeaturedStories(healthRes.data);
       } catch (e) {
         console.error("Error fetching news:", e);
       } finally {
@@ -845,9 +848,21 @@ const HomePage = () => {
     }
   };
 
-  const mainStory = jamaicaNews[0];
-  const secondaryStories = jamaicaNews.slice(1, 4);
-  const moreStories = jamaicaNews.slice(4, 10);
+  // Combine custom stories with Jamaica news, prioritizing breaking/featured
+  const breakingStories = customStories.filter(s => s.is_breaking);
+  const featuredCustom = customStories.filter(s => s.is_featured && !s.is_breaking);
+  const regularCustom = customStories.filter(s => !s.is_featured && !s.is_breaking);
+  
+  const mainStory = breakingStories[0] || featuredCustom[0] || jamaicaNews[0];
+  const isMainCustom = breakingStories[0] || featuredCustom[0];
+  
+  const secondaryStories = [
+    ...breakingStories.slice(1),
+    ...featuredCustom.slice(isMainCustom ? 1 : 0),
+    ...jamaicaNews.slice(isMainCustom ? 0 : 1)
+  ].slice(0, 3);
+  
+  const moreStories = [...regularCustom, ...jamaicaNews.slice(4)].slice(0, 8);
 
   return (
     <div className="main-content animate-fade-in" data-testid="home-page">
