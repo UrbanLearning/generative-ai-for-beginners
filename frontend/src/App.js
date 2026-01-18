@@ -895,12 +895,19 @@ const HomePage = () => {
                 </div>
               ) : mainStory ? (
                 <a 
-                  href={mainStory.link} 
+                  href={mainStory.link || mainStory.source_url || "#"} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="md:col-span-2 group border-b border-slate-700 pb-6"
                 >
-                  <span className="label-uppercase text-carib-sea mb-2 block">Jamaica News</span>
+                  {mainStory.is_breaking && (
+                    <span className="inline-block px-3 py-1 bg-red-500 text-white text-xs font-bold rounded mb-2 animate-pulse">
+                      BREAKING NEWS
+                    </span>
+                  )}
+                  <span className="label-uppercase text-carib-sea mb-2 block">
+                    {mainStory.category || (isMainCustom ? 'CaribZone News' : 'Jamaica News')}
+                  </span>
                   <h1 className="font-syne text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-3 group-hover:text-carib-sea transition-colors leading-tight">
                     {mainStory.title}
                   </h1>
@@ -908,9 +915,15 @@ const HomePage = () => {
                     {mainStory.summary}
                   </p>
                   <div className="flex items-center gap-3 text-sm text-slate-500">
-                    <span className="text-carib-sunset font-medium">{mainStory.source}</span>
+                    <span className="text-carib-sunset font-medium">{mainStory.source || mainStory.source_name}</span>
                     <span>•</span>
-                    <span>{formatTimeAgo(mainStory.published_at)}</span>
+                    <span>{formatTimeAgo(mainStory.published_at || mainStory.published_date)}</span>
+                    {mainStory.author && (
+                      <>
+                        <span>•</span>
+                        <span>By {mainStory.author}</span>
+                      </>
+                    )}
                   </div>
                 </a>
               ) : null}
@@ -919,11 +932,16 @@ const HomePage = () => {
               {secondaryStories.map((story, idx) => (
                 <a 
                   key={story.id || idx}
-                  href={story.link} 
+                  href={story.link || story.source_url || "#"} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="group border-b border-slate-700/50 pb-4"
                 >
+                  {story.is_breaking && (
+                    <span className="inline-block px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded mb-2">
+                      BREAKING
+                    </span>
+                  )}
                   <h3 className="font-syne text-lg font-bold text-white mb-2 group-hover:text-carib-sea transition-colors line-clamp-2">
                     {story.title}
                   </h3>
@@ -931,9 +949,9 @@ const HomePage = () => {
                     {story.summary}
                   </p>
                   <div className="flex items-center gap-2 text-xs text-slate-600">
-                    <span>{story.source}</span>
+                    <span>{story.source || story.source_name}</span>
                     <span>•</span>
-                    <span>{formatTimeAgo(story.published_at)}</span>
+                    <span>{formatTimeAgo(story.published_at || story.published_date)}</span>
                   </div>
                 </a>
               ))}
