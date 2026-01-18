@@ -1353,6 +1353,313 @@ function HealthNewsManager({ password }) {
                 </AlertDialogContent>
               </AlertDialog>
             </div>
+
+
+// Stories Manager Component (for homepage custom news)
+function StoriesManager({ password }) {
+  const [stories, setStories] = useState([]);
+  const [editingStory, setEditingStory] = useState(null);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "", summary: "", content: "", author: "", source_name: "CaribZone", source_url: "", 
+    image_url: "", category: "General", published_date: "", is_featured: false, is_breaking: false, display_order: 0
+  });
+
+  const fetchStories = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/admin/stories?password=${password}`);
+      setStories(res.data);
+    } catch (e) {
+      toast.error("Failed to fetch stories");
+    }
+  }, [password]);
+
+  useEffect(() => { fetchStories(); }, [fetchStories]);
+
+  const handleSave = async () => {
+    const trimmedData = {
+      ...formData,
+      title: formData.title?.trim() || "",
+      summary: formData.summary?.trim() || "",
+      published_date: formData.published_date || ""
+    };
+    
+    const missingFields = [];
+    if (!trimmedData.title) missingFields.push("Title");
+    if (!trimmedData.summary) missingFields.push("Summary");
+    if (!trimmedData.published_date) missingFields.push("Date");
+    
+    if (missingFields.length > 0) {
+      toast.error(`Missing required fields: ${missingFields.join(", ")}`);
+      return;
+    }
+    
+    try {
+      if (editingStory) {
+        await axios.put(`${API}/admin/stories/${editingStory.id}?password=${password}`, trimmedData);
+        toast.success("Story updated");
+      } else {
+        await axios.post(`${API}/admin/stories?password=${password}`, trimmedData);
+        toast.success("Story created");
+      }
+      fetchStories();
+      setEditingStory(null);
+      setIsAddingNew(false);
+      setFormData({
+        title: "", summary: "", content: "", author: "", source_name: "CaribZone", source_url: "", 
+        image_url: "", category: "General", published_date: "", is_featured: false, is_breaking: false, display_order: 0
+      });
+    } catch (e) {
+      console.error("Save error:", e);
+      toast.error("Failed to save story: " + (e.response?.data?.detail || e.message));
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axios.delete(`${API}/admin/stories/${id}?password=${password}`);
+      toast.success("Story deleted");
+      fetchStories();
+    } catch (e) {
+      toast.error("Failed to delete story");
+    }
+  };
+
+  const startEdit = (story) => {
+    setEditingStory(story);
+    setFormData({
+      title: story.title || "",
+      summary: story.summary || "",
+      content: story.content || "",
+      author: story.author || "",
+      source_name: story.source_name || "CaribZone",
+      source_url: story.source_url || "",
+      image_url: story.image_url || "",
+      category: story.category || "General",
+      published_date: story.published_date || "",
+      is_featured: story.is_featured || false,
+      is_breaking: story.is_breaking || false,
+      display_order: story.display_order || 0
+    });
+    setIsAddingNew(true);
+  };
+
+  const startNew = () => {
+    setEditingStory(null);
+    const today = new Date().toISOString().split('T')[0];
+    setFormData({
+      title: "", summary: "", content: "", author: "", source_name: "CaribZone", source_url: "", 
+      image_url: "", category: "General", published_date: today, is_featured: false, is_breaking: false, display_order: 0
+    });
+    setIsAddingNew(true);
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr + 'T00:00:00');
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const categories = ["General", "Breaking", "Featured", "Opinion", "Sports", "Entertainment", "Politics", "Business"];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-syne text-2xl font-bold text-white">Manage Stories</h2>
+          <p className="text-slate-400 text-sm">Custom stories appear on the homepage alongside Jamaica News</p>
+        </div>
+        <Button onClick={startNew} className="btn-primary" data-testid="add-story-btn">
+          <Plus className="w-4 h-4 mr-2" /> Add Story
+        </Button>
+      </div>
+
+      {isAddingNew && (
+        <div className="glass-card p-6 space-y-4">
+          <h3 className="font-syne font-bold text-white">{editingStory ? 'Edit Story' : 'Add New Story'}</h3>
+          <Input
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            placeholder="Story Headline *"
+            className="bg-slate-950/50 border-white/10 text-lg"
+          />
+          <Textarea
+            value={formData.summary}
+            onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
+            placeholder="Story Summary (shown on homepage cards) *"
+            className="bg-slate-950/50 border-white/10"
+            rows={3}
+          />
+          <Textarea
+            value={formData.content}
+            onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+            placeholder="Full Story Content (optional - HTML supported)"
+            className="bg-slate-950/50 border-white/10"
+            rows={6}
+          />
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              value={formData.author}
+              onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+              placeholder="Author Name"
+              className="bg-slate-950/50 border-white/10"
+            />
+            <div>
+              <label className="text-sm text-slate-400 mb-1 block">Category</label>
+              <Select value={formData.category} onValueChange={(val) => setFormData({ ...formData, category: val })}>
+                <SelectTrigger className="bg-slate-950/50 border-white/10">
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10">
+                  {categories.map(cat => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              value={formData.source_name}
+              onChange={(e) => setFormData({ ...formData, source_name: e.target.value })}
+              placeholder="Source Name (default: CaribZone)"
+              className="bg-slate-950/50 border-white/10"
+            />
+            <Input
+              value={formData.source_url}
+              onChange={(e) => setFormData({ ...formData, source_url: e.target.value })}
+              placeholder="Source URL (optional)"
+              className="bg-slate-950/50 border-white/10"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="text-sm text-slate-400 mb-1 block">Published Date *</label>
+              <Input
+                type="date"
+                value={formData.published_date}
+                onChange={(e) => setFormData({ ...formData, published_date: e.target.value })}
+                className="bg-slate-950/50 border-white/10"
+              />
+            </div>
+            <Input
+              value={formData.image_url}
+              onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+              placeholder="Image URL (optional)"
+              className="bg-slate-950/50 border-white/10 mt-6"
+            />
+            <div>
+              <label className="text-sm text-slate-400 mb-1 block">Display Order</label>
+              <Input
+                type="number"
+                value={formData.display_order}
+                onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
+                placeholder="0"
+                className="bg-slate-950/50 border-white/10"
+              />
+            </div>
+          </div>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.is_featured}
+                onChange={(e) => setFormData({ ...formData, is_featured: e.target.checked })}
+                className="w-4 h-4 rounded bg-slate-950/50 border-white/10"
+              />
+              Featured Story
+            </label>
+            <label className="flex items-center gap-2 text-red-400 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.is_breaking}
+                onChange={(e) => setFormData({ ...formData, is_breaking: e.target.checked })}
+                className="w-4 h-4 rounded bg-slate-950/50 border-white/10"
+              />
+              Breaking News
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="btn-primary">
+              <Save className="w-4 h-4 mr-2" /> Save
+            </Button>
+            <Button variant="ghost" onClick={() => setIsAddingNew(false)} className="text-slate-400">
+              <X className="w-4 h-4 mr-2" /> Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {stories.map((story) => (
+          <div key={story.id} className="flex items-center justify-between p-4 glass-card" data-testid="admin-story-card">
+            <div className="flex items-center gap-4 flex-1">
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                story.is_breaking ? 'bg-red-500/20' : story.is_featured ? 'bg-carib-sea/20' : 'bg-slate-800'
+              }`}>
+                <Newspaper className={`w-6 h-6 ${
+                  story.is_breaking ? 'text-red-400' : story.is_featured ? 'text-carib-sea' : 'text-slate-400'
+                }`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-bold text-white truncate">{story.title}</h4>
+                  {story.is_breaking && (
+                    <span className="px-2 py-0.5 bg-red-500/20 text-red-400 text-xs font-semibold rounded-full flex-shrink-0">
+                      BREAKING
+                    </span>
+                  )}
+                  {story.is_featured && !story.is_breaking && (
+                    <span className="px-2 py-0.5 bg-carib-sea/20 text-carib-sea text-xs font-semibold rounded-full flex-shrink-0">
+                      Featured
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 bg-slate-700 text-slate-300 text-xs rounded-full flex-shrink-0">
+                    {story.category}
+                  </span>
+                </div>
+                <p className="text-slate-400 text-sm truncate">{story.summary}</p>
+                <p className="text-slate-500 text-xs mt-1">
+                  {formatDate(story.published_date)} • {story.source_name}
+                  {story.author && ` • by ${story.author}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 flex-shrink-0">
+              <Button size="sm" variant="ghost" onClick={() => startEdit(story)} className="text-carib-sea">
+                <Edit className="w-4 h-4" />
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="ghost" className="text-red-400">
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-slate-900 border-white/10">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Story?</AlertDialogTitle>
+                    <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleDelete(story.id)} className="bg-red-500">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        ))}
+        {stories.length === 0 && (
+          <div className="glass-card p-8 text-center">
+            <Newspaper className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No custom stories yet. Add your first story!</p>
+            <p className="text-slate-500 text-sm mt-2">Stories will appear on the homepage alongside Jamaica News</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
           </div>
         ))}
         {articles.length === 0 && (
