@@ -574,6 +574,67 @@ async def get_news(source: Optional[str] = None):
     
     return all_articles[:30]  # Return top 30 articles
 
+# Jamaica News RSS endpoint
+@api_router.get("/news/jamaica")
+async def get_jamaica_news():
+    """Get Jamaica-specific news from RSS feeds"""
+    jamaica_feeds = {
+        "jamaica_gleaner": {
+            "url": "https://jamaica-gleaner.com/feed/rss.xml",
+            "name": "Jamaica Gleaner",
+            "logo": "https://jamaica-gleaner.com/sites/default/files/gleaner_logo.png"
+        },
+        "jamaica_observer": {
+            "url": "https://www.jamaicaobserver.com/feed/",
+            "name": "Jamaica Observer", 
+            "logo": "https://www.jamaicaobserver.com/wp-content/uploads/2022/03/jo-logo.png"
+        },
+        "loop_jamaica": {
+            "url": "https://jamaica.loopnews.com/rss.xml",
+            "name": "Loop Jamaica",
+            "logo": "https://jamaica.loopnews.com/sites/default/files/loop_jamaica_logo.png"
+        }
+    }
+    
+    all_articles = []
+    
+    async def fetch_jamaica_feed(feed_id, feed_info):
+        try:
+            import feedparser
+            feed = feedparser.parse(feed_info["url"])
+            articles = []
+            for entry in feed.entries[:10]:
+                article = {
+                    "id": f"{feed_id}_{hash(entry.get('link', '')) % 10000}",
+                    "title": entry.get("title", ""),
+                    "link": entry.get("link", ""),
+                    "summary": entry.get("summary", entry.get("description", ""))[:300] + "..." if len(entry.get("summary", entry.get("description", ""))) > 300 else entry.get("summary", entry.get("description", "")),
+                    "published_at": entry.get("published", ""),
+                    "source": feed_info["name"],
+                    "source_logo": feed_info.get("logo", "")
+                }
+                # Clean HTML from summary
+                import re
+                article["summary"] = re.sub('<[^<]+?>', '', article["summary"])
+                articles.append(article)
+            return articles
+        except Exception as e:
+            print(f"Error fetching {feed_id}: {e}")
+            return []
+    
+    import asyncio
+    tasks = [fetch_jamaica_feed(feed_id, feed_info) for feed_id, feed_info in jamaica_feeds.items()]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    
+    for result in results:
+        if isinstance(result, list):
+            all_articles.extend(result)
+    
+    # Sort by recency
+    all_articles.sort(key=lambda x: x.get('published_at', ''), reverse=True)
+    
+    return all_articles[:20]
+
 # =====================
 # LIVE STREAM SCHEDULE ENDPOINTS
 # =====================
