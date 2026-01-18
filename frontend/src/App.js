@@ -967,17 +967,17 @@ const HomePage = () => {
                 {moreStories.map((story, idx) => (
                   <a 
                     key={story.id || idx}
-                    href={story.link} 
+                    href={story.link || story.source_url || "#"} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="flex gap-3 group p-3 rounded-lg hover:bg-slate-800/30 transition-colors"
                   >
-                    <div className="w-2 h-2 rounded-full bg-carib-sunset mt-2 flex-shrink-0" />
+                    <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${story.source_name ? 'bg-carib-sea' : 'bg-carib-sunset'}`} />
                     <div>
                       <h4 className="font-semibold text-white text-sm group-hover:text-carib-sea transition-colors line-clamp-2">
                         {story.title}
                       </h4>
-                      <span className="text-xs text-slate-600">{story.source}</span>
+                      <span className="text-xs text-slate-600">{story.source || story.source_name}</span>
                     </div>
                   </a>
                 ))}
