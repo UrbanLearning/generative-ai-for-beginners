@@ -176,6 +176,52 @@ class HealthNewsUpdate(BaseModel):
     published_date: Optional[str] = None
     is_featured: Optional[bool] = None
 
+# Custom Story model (for homepage news section)
+class CustomStory(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    summary: str
+    content: Optional[str] = None
+    author: Optional[str] = None
+    source_name: Optional[str] = "CaribZone"
+    source_url: Optional[str] = None
+    image_url: Optional[str] = None
+    category: str = "General"  # General, Breaking, Featured, Opinion
+    published_date: str  # "YYYY-MM-DD" format
+    is_featured: bool = False
+    is_breaking: bool = False
+    display_order: int = 0  # Higher = more prominent
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CustomStoryCreate(BaseModel):
+    title: str
+    summary: str
+    content: Optional[str] = None
+    author: Optional[str] = None
+    source_name: Optional[str] = "CaribZone"
+    source_url: Optional[str] = None
+    image_url: Optional[str] = None
+    category: str = "General"
+    published_date: str
+    is_featured: bool = False
+    is_breaking: bool = False
+    display_order: int = 0
+
+class CustomStoryUpdate(BaseModel):
+    title: Optional[str] = None
+    summary: Optional[str] = None
+    content: Optional[str] = None
+    author: Optional[str] = None
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
+    image_url: Optional[str] = None
+    category: Optional[str] = None
+    published_date: Optional[str] = None
+    is_featured: Optional[bool] = None
+    is_breaking: Optional[bool] = None
+    display_order: Optional[int] = None
+
 # News article model
 class NewsArticle(BaseModel):
     title: str
