@@ -748,50 +748,32 @@ const UpcomingStreamsSidebar = () => {
   }
 
   return (
-    <div className="glass-card p-6 sticky top-24" data-testid="upcoming-streams-sidebar">
-      <div className="flex items-center gap-2 mb-6">
-        <Calendar className="w-5 h-5 text-carib-sea" />
-        <h3 className="font-syne font-bold text-lg text-white">Upcoming Live Streams</h3>
+    <div data-testid="upcoming-streams-sidebar">
+      <div className="flex items-center gap-2 mb-4 pt-4 border-t border-slate-700">
+        <Calendar className="w-4 h-4 text-carib-sea" />
+        <h3 className="font-syne font-bold text-base text-white">Up Next</h3>
       </div>
       
       {streams.length === 0 ? (
-        <div className="text-center py-8">
-          <Radio className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-          <p className="text-slate-400 text-sm">No upcoming streams scheduled</p>
-          <p className="text-slate-500 text-xs mt-2">Check back soon for new events!</p>
+        <div className="text-center py-4">
+          <p className="text-slate-500 text-sm">No upcoming streams</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {streams.map((stream, index) => (
+        <div className="space-y-3">
+          {streams.slice(0, 3).map((stream, index) => (
             <div 
               key={stream.id} 
-              className={`p-4 rounded-xl transition-all hover:bg-slate-800/50 ${
-                index === 0 ? 'bg-gradient-to-r from-carib-sea/10 to-carib-sunset/10 border border-carib-sea/20' : 'bg-slate-950/30'
+              className={`p-3 rounded-lg transition-all ${
+                index === 0 ? 'bg-carib-sea/10 border border-carib-sea/20' : 'bg-slate-800/30'
               }`}
               data-testid="upcoming-stream-sidebar-item"
             >
-              {index === 0 && (
-                <span className="label-uppercase text-carib-sea text-xs mb-2 block">Next Up</span>
-              )}
-              <h4 className="font-semibold text-white mb-1">{stream.title}</h4>
-              {stream.dj_name && (
-                <p className="text-slate-400 text-sm mb-2">with {stream.dj_name}</p>
-              )}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-carib-sea font-medium">{formatDate(stream.scheduled_date)}</span>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-slate-400">{formatTime(stream.scheduled_time)}</span>
-                </div>
-                {stream.is_featured && (
-                  <span className="px-2 py-0.5 bg-carib-sunset/20 text-carib-sunset text-xs font-semibold rounded-full">
-                    Featured
-                  </span>
-                )}
+              <h4 className="font-semibold text-white text-sm mb-1 line-clamp-1">{stream.title}</h4>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-carib-sea">{formatDate(stream.scheduled_date)}</span>
+                <span className="text-slate-500">•</span>
+                <span className="text-slate-400">{formatTime(stream.scheduled_time)}</span>
               </div>
-              {stream.description && index === 0 && (
-                <p className="text-slate-500 text-xs mt-2 line-clamp-2">{stream.description}</p>
-              )}
             </div>
           ))}
         </div>
@@ -802,20 +784,19 @@ const UpcomingStreamsSidebar = () => {
         href="https://www.youtube.com/@Caribzone" 
         target="_blank" 
         rel="noopener noreferrer"
-        className="mt-6 block p-4 rounded-xl bg-gradient-to-r from-red-600/10 to-red-500/5 border border-red-500/20 hover:border-red-500/40 transition-all group"
+        className="mt-4 block p-3 rounded-lg bg-red-600/10 border border-red-500/20 hover:border-red-500/40 transition-all group"
         data-testid="youtube-channel-link"
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center flex-shrink-0">
-            <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center flex-shrink-0">
+            <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
               <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
             </svg>
           </div>
           <div className="flex-1">
-            <p className="text-white font-medium text-sm group-hover:text-red-400 transition-colors">Visit CaribZone on YouTube</p>
-            <p className="text-slate-500 text-xs">Stream past shows</p>
+            <p className="text-white font-medium text-xs group-hover:text-red-400 transition-colors">YouTube Channel</p>
+            <p className="text-slate-500 text-xs">Past shows</p>
           </div>
-          <span className="text-slate-500 group-hover:text-red-400 transition-colors">→</span>
         </div>
       </a>
     </div>
