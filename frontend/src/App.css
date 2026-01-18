@@ -1,31 +1,27 @@
-/* CaribZone App Styles - Light Peach Theme */
+/* CaribZone App Styles */
 
-/* Background with soft peach color */
+/* Background with fixed tropical image */
 .app-background {
   position: fixed;
   inset: 0;
   z-index: -10;
-  background: linear-gradient(135deg, #fef7f0 0%, #fff0e6 50%, #ffe8d6 100%);
+  background-image: url('https://images.unsplash.com/photo-1740284443465-aef0606836d1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Nzh8MHwxfHNlYXJjaHwxfHxkYXJrJTIwdHJvcGljYWwlMjBwYWxtJTIwbGVhdmVzJTIwbmVvbiUyMHRleHR1cmV8ZW58MHx8fHwxNzY3NTU3NTMxfDA&ixlib=rb-4.1.0&q=85');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.app-background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.92);
 }
 
 /* Main content container */
 .main-content {
   min-height: 100vh;
   padding-bottom: 120px;
-  background: transparent;
-}
-
-/* Glass card for light theme */
-.glass-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 1rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-}
-
-.glass-card:hover {
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
 }
 
 /* Player container */
@@ -35,32 +31,26 @@
   left: 0;
   right: 0;
   z-index: 50;
-  background: rgba(26, 26, 46, 0.95);
+  background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(24px);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Navigation - Light theme */
-nav {
-  background: rgba(255, 255, 255, 0.9) !important;
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-}
-
+/* Navigation */
 .nav-link {
   position: relative;
   padding: 0.5rem 1rem;
-  color: #4a4a5a;
+  color: #94a3b8;
   font-weight: 500;
   transition: color 0.2s ease;
 }
 
 .nav-link:hover {
-  color: #1a1a2e;
+  color: #f8fafc;
 }
 
 .nav-link.active {
-  color: #0891b2;
+  color: #06b6d4;
 }
 
 .nav-link.active::after {
@@ -71,7 +61,7 @@ nav {
   transform: translateX(-50%);
   width: 20px;
   height: 2px;
-  background: #0891b2;
+  background: #06b6d4;
   border-radius: 1px;
 }
 
